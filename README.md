@@ -58,3 +58,55 @@ Any library or package may be used. Unity assets and third-party packages are we
 - **Project organization**: proper use of prefabs, ScriptableObjects and asset structure
 - **Performance**: efficient code and Unity-specific optimizations
 - **Problem solving**: algorithmic thinking and analytical mindset
+
+---
+
+## Running it
+
+Open the project in **Unity 6000.3.30f1 (6.3 LTS)** and press Play in any scene. `BootScene` is the
+real entry point (loading bar, then the menu), but every scene works on its own: app-wide services
+live in a root VContainer scope that `VContainerSettings` spawns before any scene loads.
+
+The **Scenes** menu in the menu bar opens each scene (Cmd+Shift+1/2/3). The toolbar has a
+**Time** slider for watching chain reactions in slow motion; right-click it to reset to 1x.
+
+| Scene | What it is |
+| --- | --- |
+| `BootScene` | Loading bar, then hands over to the menu. |
+| `MenuScene` | Title, level path, play button. |
+| `GameScene` | A level. A placeholder screen for now, until the board is built. |
+
+## Stack
+
+- Unity 6.3 LTS, Universal 2D (URP), Input System
+- [VContainer](https://github.com/hadashiA/VContainer) for dependency injection
+- [DOTween](https://dotween.demigiant.com) for tweening
+
+## Layout
+
+| Path | Assembly | What lives there |
+| --- | --- | --- |
+| `Assets/Code/Core` | `MergingBlocks.Core` | Game rules and data. No `UnityEngine` reference, enforced by the asmdef. |
+| `Assets/Code/Services` | `MergingBlocks.Services` | Signal bus, JSON save/load, player progress, level list, scene loading. Plain C#, no DI framework, so it is unit-testable. |
+| `Assets/Code/Game` | `MergingBlocks.Game` | VContainer scopes, boot flow, menu, level screen, views. |
+| `Assets/Code/Editor` | `MergingBlocks.Editor` | Scene menu and toolbar time-scale slider. |
+| `Assets/Tests` | `MergingBlocks.Tests.*` | EditMode tests for services and data, a PlayMode test that plays boot to menu to level and back. |
+
+### Scopes
+
+`RootLifetimeScope` (prefab, persistent) registers the `SignalBus`, `FileManager`, `UserDataStore`,
+`SceneLoader` and the `LevelList` asset. Each scene has its own scope (`Boot`, `Menu`, `Game`) for
+what only that scene needs, parented to the root automatically.
+
+### Save data
+
+Progress is written as JSON to `Application.persistentDataPath`. In the editor it goes to
+`UserData/` at the project root (git-ignored) so it is easy to inspect or delete.
+
+## Tests
+
+**Window > General > Test Runner**, then Run All on the EditMode and PlayMode tabs. From the command line:
+
+```bash
+Unity -batchmode -projectPath . -runTests -testPlatform EditMode
+```
