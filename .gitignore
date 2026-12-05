@@ -144,3 +144,6 @@ crashlytics-build.properties
 .idea/
 .vscode/
 *.sln.DotSettings.user
+
+# Editor-time save data (StoragePaths)
+/[Uu]ser[Dd]ata/
