@@ -1,0 +1,26 @@
+{
+    "name": "MergingBlocks.Tests.PlayMode",
+    "rootNamespace": "MergingBlocks.Tests.PlayMode",
+    "references": [
+        "UnityEngine.TestRunner",
+        "MergingBlocks.Core",
+        "MergingBlocks.Services",
+        "MergingBlocks.Game",
+        "VContainer",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
