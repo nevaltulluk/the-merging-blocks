@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 954c622dd95624c129da40afda8c9d33, type: 3}
+  m_Name: LevelList
+  m_EditorClassIdentifier: MergingBlocks.Services::MergingBlocks.Services.Levels.LevelList
+  _levels:
+  - Seed: 1001
+    Colors: 3
+    GridColumns: 4
+    GridRows: 5
+    GridFillRate: 0.3
+  - Seed: 1002
+    Colors: 3
+    GridColumns: 4
+    GridRows: 6
+    GridFillRate: 0.35
+  - Seed: 1003
+    Colors: 3
+    GridColumns: 5
+    GridRows: 6
+    GridFillRate: 0.35
+  - Seed: 1004
+    Colors: 4
+    GridColumns: 5
+    GridRows: 6
+    GridFillRate: 0.4
+  - Seed: 1005
+    Colors: 4
+    GridColumns: 5
+    GridRows: 7
+    GridFillRate: 0.4
+  - Seed: 1006
+    Colors: 4
+    GridColumns: 5
+    GridRows: 7
+    GridFillRate: 0.45
+  - Seed: 1007
+    Colors: 5
+    GridColumns: 5
+    GridRows: 7
+    GridFillRate: 0.45
+  - Seed: 1008
+    Colors: 5
+    GridColumns: 6
+    GridRows: 8
+    GridFillRate: 0.5
+  - Seed: 1009
+    Colors: 5
+    GridColumns: 6
+    GridRows: 8
+    GridFillRate: 0.55
+  - Seed: 1010
+    Colors: 6
+    GridColumns: 6
+    GridRows: 8
+    GridFillRate: 0.55
