@@ -13,52 +13,52 @@ MonoBehaviour:
   m_Name: LevelList
   m_EditorClassIdentifier: MergingBlocks.Services::MergingBlocks.Services.Levels.LevelList
   _levels:
-  - Seed: 1001
+  - Seed: 1000
     Colors: 3
     GridColumns: 4
     GridRows: 5
     GridFillRate: 0.3
-  - Seed: 1002
+  - Seed: 2024
     Colors: 3
     GridColumns: 4
     GridRows: 6
     GridFillRate: 0.35
-  - Seed: 1003
+  - Seed: 3003
     Colors: 3
     GridColumns: 5
     GridRows: 6
     GridFillRate: 0.35
-  - Seed: 1004
+  - Seed: 4047
     Colors: 4
     GridColumns: 5
     GridRows: 6
     GridFillRate: 0.4
-  - Seed: 1005
+  - Seed: 5002
     Colors: 4
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.4
-  - Seed: 1006
+  - Seed: 6000
     Colors: 4
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.45
-  - Seed: 1007
+  - Seed: 7046
     Colors: 5
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.45
-  - Seed: 1008
+  - Seed: 8061
     Colors: 5
     GridColumns: 6
     GridRows: 8
     GridFillRate: 0.5
-  - Seed: 1009
+  - Seed: 9000
     Colors: 5
     GridColumns: 6
     GridRows: 8
     GridFillRate: 0.55
-  - Seed: 1010
+  - Seed: 10002
     Colors: 6
     GridColumns: 6
     GridRows: 8

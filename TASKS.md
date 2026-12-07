@@ -64,7 +64,7 @@ Phases are in build order: each one needs the ones before it.
 - [x] Ghost-cell preview while dragging: highlight the landing cell of the column under the finger; a full column or a drop off the board returns the jelly to its slot
 - [x] Play the resolver's steps in order with DOTween (blast, expand, fall)
 - [x] Block input while a move is resolving
-- [ ] Make the next offer of three while the last move animates (or on a worker thread), so it never stalls a frame
+- [x] Make the next offer of three while the last move animates (or on a worker thread), so it never stalls a frame
 - [x] Camera / board fit for any grid size and screen ratio
 
 ## Phase 6: End conditions and flow
@@ -84,7 +84,7 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 8: Polish and wrap-up
 
-- [ ] Profile on device: no per-frame allocations during play, pooled jelly and particle objects
-- [ ] Tune the `LevelList` difficulty ramp
-- [ ] README: architecture, how to generate levels
-- [ ] Final pass on tests and code cleanup
+- [x] Profile on device: no per-frame allocations during play, pooled jelly and particle objects
+- [x] Tune the `LevelList` difficulty ramp
+- [x] README: architecture, how to generate levels
+- [x] Final pass on tests and code cleanup

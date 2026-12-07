@@ -39,14 +39,21 @@ namespace MergingBlocks.Core.Rules
         }
 
         // Fills all three slots for this board. Only allowed once the tray is empty.
-        public void Refill(Board board)
+        public void Refill(Board board) => Fill(CreateOffer(board));
+
+        // The expensive half of a refill: works out the next three for this board. Touches only the
+        // board, the generator and the tray's random stream, so it may run on another thread while
+        // nothing else uses them.
+        public SlotOffer CreateOffer(Board board) => _generator.Generate(board, _random);
+
+        // The cheap half: puts an offer made by CreateOffer into the empty tray.
+        public void Fill(SlotOffer offer)
         {
             if (!IsEmpty)
             {
                 throw new InvalidOperationException("The tray still has jellies; a new set comes once all three are placed.");
             }
 
-            SlotOffer offer = _generator.Generate(board, _random);
             _slots[LeftSlot] = offer.Left;
             _slots[MiddleSlot] = offer.Middle;
             _slots[RightSlot] = offer.Right;

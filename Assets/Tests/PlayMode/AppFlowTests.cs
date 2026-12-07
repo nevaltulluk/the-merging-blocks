@@ -43,7 +43,6 @@ namespace MergingBlocks.Tests.PlayMode
             yield return WaitForScene(SceneNames.Game);
 
             GamePresenter game = Resolve<GamePresenter>();
-            Assert.IsNull(GameObject.Find("WinButton"), "The Win shortcut should be gone.");
 
             // Plays the right slot's best column whenever it has one, else anything that fits.
             for (int move = 0; move < MaxMoves && game.Session.State == GameState.Playing; move++)

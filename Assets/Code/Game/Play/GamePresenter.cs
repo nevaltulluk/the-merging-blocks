@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using DG.Tweening;
 using MergingBlocks.Core.Levels;
 using MergingBlocks.Core.Model;
@@ -35,6 +36,7 @@ namespace MergingBlocks.Game.Play
 
         private GameSession _session;
         private Sequence _move;
+        private Task<SlotOffer> _nextOffer;
 
         public GamePresenter(SceneLoader scenes, JellySkin skin, BoardView board, TrayView tray, Camera camera,
             LevelScreenView screen, FeelPlayer feel)
@@ -65,7 +67,8 @@ namespace MergingBlocks.Game.Play
                 return;
             }
 
-            _session = new GameSession(board, level.Params.Colors, level.Params.Seed);
+            // The next set of three is made here, while the move animates, not inside Play.
+            _session = new GameSession(board, level.Params.Colors, level.Params.Seed, refillOnPlay: false);
 
             float halfHeight = _camera.orthographicSize;
             float halfWidth = halfHeight * _camera.aspect;
@@ -93,7 +96,26 @@ namespace MergingBlocks.Game.Play
         public void Drop(int slot, int column, JellyView view)
         {
             _session.Play(slot, column, _record);
+            if (_session.NeedsRefill)
+            {
+                _nextOffer = StartOffer(_session.Board.Clone());
+            }
+
             _move = _board.PlayMove(_record, view, _feel).OnComplete(OnMoveFinished);
+        }
+
+        // Working out the next three simulates every jelly in every column, which can take tens of
+        // milliseconds on a big board. On a worker thread it overlaps the move's animation instead of
+        // stalling the frame the jelly is let go. It reads only the board copy and the tray's own
+        // generator and random stream, and nothing else touches those until the move ends.
+        private Task<SlotOffer> StartOffer(Board snapshot)
+        {
+            GameSession session = _session;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return Task.FromResult(session.CreateOffer(snapshot));
+#else
+            return Task.Run(() => session.CreateOffer(snapshot));
+#endif
         }
 
         public void Dispose() => _move?.Kill();
@@ -101,6 +123,13 @@ namespace MergingBlocks.Game.Play
         private void OnMoveFinished()
         {
             _move = null;
+            if (_nextOffer != null)
+            {
+                // Almost always finished by now; if not, this waits for the rest of it.
+                _session.Refill(_nextOffer.GetAwaiter().GetResult());
+                _nextOffer = null;
+            }
+
             if (_session.TrayRefilled)
             {
                 _tray.Show(_session.Tray);
