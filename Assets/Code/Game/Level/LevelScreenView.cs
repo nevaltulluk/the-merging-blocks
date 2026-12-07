@@ -1,5 +1,4 @@
-using MergingBlocks.Core.Levels;
-using MergingBlocks.Core.Model;
+using MergingBlocks.Core.Rules;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
 using TMPro;
@@ -9,8 +8,8 @@ using VContainer;
 
 namespace MergingBlocks.Game.Level
 {
-    // Placeholder for the round until the board view exists: builds the level's board, shows what was
-    // loaded, and lets the menu -> level -> menu loop (and progress saving) be exercised end to end.
+    // The UI over the board: level title, back button and a status line. The Win button is a
+    // shortcut that counts the level as cleared; it goes when Phase 6 adds the real result screens.
     public sealed class LevelScreenView : MonoBehaviour
     {
         [SerializeField] private TMP_Text _title;
@@ -30,18 +29,7 @@ namespace MergingBlocks.Game.Level
 
         private void Start()
         {
-            LevelData data = _scenes.CreateSelectedLevel();
-            LevelParams level = data.Params;
-            int jellies = data.TryCreateBoard(out Board board, out string error) ? board.JellyCount : 0;
-            if (error != null)
-            {
-                Debug.LogError($"[{nameof(LevelScreenView)}] {data.Name}: {error}");
-            }
-
-            _title.text = data.Name;
-            _details.text = $"{level.GridColumns} x {level.GridRows} grid\n{level.Colors} colours\n" +
-                            $"{jellies} jellies ({level.GridFillRate * 100f:0}% filled)\nseed {level.Seed}";
-
+            _title.text = _scenes.SelectedLevelName;
             _backButton.onClick.AddListener(_scenes.LoadMenu);
             _winButton.onClick.AddListener(OnWin);
         }
@@ -50,6 +38,16 @@ namespace MergingBlocks.Game.Level
         {
             _backButton.onClick.RemoveListener(_scenes.LoadMenu);
             _winButton.onClick.RemoveListener(OnWin);
+        }
+
+        public void ShowState(GameState state)
+        {
+            _details.text = state switch
+            {
+                GameState.Won => "Board cleared!",
+                GameState.Lost => "No room left",
+                _ => string.Empty
+            };
         }
 
         private void OnWin()

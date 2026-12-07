@@ -100,7 +100,7 @@ saves the level and opens it in the game scene.
 | --- | --- |
 | `BootScene` | Loading bar, then hands over to the menu. |
 | `MenuScene` | Title, level path, play button. |
-| `GameScene` | A level. A placeholder screen for now, until the board is built. |
+| `GameScene` | A level: drag jellies from the tray into the board's columns. |
 
 ## Stack
 
@@ -114,7 +114,7 @@ saves the level and opens it in the game scene.
 | --- | --- | --- |
 | `Assets/Code/Core` | `MergingBlocks.Core` | Game rules and data. No `UnityEngine` reference, enforced by the asmdef. |
 | `Assets/Code/Services` | `MergingBlocks.Services` | Signal bus, JSON save/load, player progress, level list, scene loading. Plain C#, no DI framework, so it is unit-testable. |
-| `Assets/Code/Game` | `MergingBlocks.Game` | VContainer scopes, boot flow, menu, level screen, views. |
+| `Assets/Code/Game` | `MergingBlocks.Game` | VContainer scopes, boot flow, menu, level screen, and `Play/`: board, jelly and tray views, drag input, the presenter that runs a level. |
 | `Assets/Code/Editor` | `MergingBlocks.Editor` | Scene menu and toolbar time-scale slider. |
 | `Assets/Tests` | `MergingBlocks.Tests.*` | EditMode tests for services and data, a PlayMode test that plays boot to menu to level and back. |
 
@@ -123,6 +123,13 @@ saves the level and opens it in the game scene.
 `RootLifetimeScope` (prefab, persistent) registers the `SignalBus`, `FileManager`, `UserDataStore`,
 `SceneLoader` and the `LevelList` asset. Each scene has its own scope (`Boot`, `Menu`, `Game`) for
 what only that scene needs, parented to the root automatically.
+
+### Look
+
+`Assets/Data/JellySkin.asset` holds the jelly colors, board colors, shape padding and animation
+timings. The art is a single white rounded square in `Assets/Art/Placeholder/`, tinted per color,
+so swapping in real art means changing that sprite (and the `JellyView` prefab if the pieces need
+more than one renderer each).
 
 ### Save data
 
