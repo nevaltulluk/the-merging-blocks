@@ -57,15 +57,15 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 5: Game scene
 
-- [ ] Board view: cell background, jelly prefab drawing its 2x2 pieces
-- [ ] Jelly colors in a ScriptableObject palette
-- [ ] Three tray slots at the bottom of the screen
-- [ ] Drag and drop with the Input System: pick up, follow the finger, drop on a cell
-- [ ] Ghost-cell preview while dragging: highlight the landing cell of the column under the finger; a full column or a drop off the board returns the jelly to its slot
-- [ ] Play the resolver's steps in order with DOTween (blast, expand, fall)
-- [ ] Block input while a move is resolving
+- [x] Board view: cell background, jelly prefab drawing its 2x2 pieces
+- [x] Jelly colors in a ScriptableObject palette (`JellySkin`, with placeholder art and timings)
+- [x] Three tray slots at the bottom of the screen
+- [x] Drag and drop with the Input System: pick up, follow the finger, drop into a column
+- [x] Ghost-cell preview while dragging: highlight the landing cell of the column under the finger; a full column or a drop off the board returns the jelly to its slot
+- [x] Play the resolver's steps in order with DOTween (blast, expand, fall)
+- [x] Block input while a move is resolving
 - [ ] Make the next offer of three while the last move animates (or on a worker thread), so it never stalls a frame
-- [ ] Camera / board fit for any grid size and screen ratio
+- [x] Camera / board fit for any grid size and screen ratio
 
 ## Phase 6: End conditions and flow
 
