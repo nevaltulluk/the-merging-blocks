@@ -45,6 +45,23 @@ A match-based puzzle game built in Unity. Players place jellies on a board to cr
 - **Win**: all jellies on the board have been cleared.
 - **Lose**: every cell on the board is filled and no more jellies can be placed.
 
+### Rules this implementation chose
+
+The requirements leave a few things open. This is how they are settled here:
+
+- **Dropping:** the player drops a jelly into a column, and it lands on the lowest free cell. While
+  dragging, that landing cell is highlighted.
+- **Touching colors:** colors touch quarter to quarter along a shared edge. A jelly's top-right
+  quarter meets the top-left of the jelly to its right and the bottom-right of the jelly above.
+  Diagonal neighbours do not touch.
+- **What blasts:** when two touching quarters share a color, that color's whole piece blasts in both
+  jellies. All matches found in one step blast together.
+- **Expand priority:** remaining pieces grow vertically first (into the hole above or below them),
+  then sideways, and every color stays one rectangle. `[A B / C _]` becomes `[A B / C B]`.
+- **Chains:** each step is blast, then expand, then gravity; jellies that expanded or fell are
+  checked again, until nothing blasts.
+- **Starting boards:** jellies rest on the bottom of each column and no touching colors match.
+
 ## Libraries
 
 Any library or package may be used. Unity assets and third-party packages are welcome, especially ones that support the workflow or code architecture, such as DOTween, Zenject or UniTask.
