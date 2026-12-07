@@ -114,15 +114,74 @@ saves the level and opens it in the game scene.
 | --- | --- | --- |
 | `Assets/Code/Core` | `MergingBlocks.Core` | Game rules and data. No `UnityEngine` reference, enforced by the asmdef. |
 | `Assets/Code/Services` | `MergingBlocks.Services` | Signal bus, JSON save/load, player progress, level list, scene loading. Plain C#, no DI framework, so it is unit-testable. |
-| `Assets/Code/Game` | `MergingBlocks.Game` | VContainer scopes, boot flow, menu, level screen, and `Play/`: board, jelly and tray views, drag input, the presenter that runs a level. |
-| `Assets/Code/Editor` | `MergingBlocks.Editor` | Scene menu and toolbar time-scale slider. |
-| `Assets/Tests` | `MergingBlocks.Tests.*` | EditMode tests for services and data, a PlayMode test that plays boot to menu to level and back. |
+| `Assets/Code/Game` | `MergingBlocks.Game` | VContainer scopes, boot flow, menu, level and result screens, `Play/` (board, jelly and tray views, drag input, the presenter that runs a level) and `Feel/` (sounds, bursts, combo text, shake, haptics). |
+| `Assets/Code/Editor` | `MergingBlocks.Editor` | Level Generator window, Difficulty Report, scene menu, toolbar time-scale slider. |
+| `Assets/Tests` | `MergingBlocks.Tests.*` | EditMode tests for the rules, level generation and tuning, and services; PlayMode tests that play real scenes (see [Tests](#tests)). |
+| `Assets/Data` | | `LevelList`, `JellySkin` and `GameFeel` assets: the levels, the look and the feel. |
+
+## Architecture
+
+The rules know nothing about Unity, and the views know nothing about the rules beyond what a move
+record tells them. One move, from finger to screen:
+
+1. **`DragController`** (Game) reads the pointer every frame. It lifts a tray jelly, shows where it
+   would land, and on release calls `GamePresenter.Drop(slot, column)`.
+2. **`GamePresenter`** asks **`GameSession.Play`** (Core) to play it. The session drops the jelly,
+   and **`MoveResolver`** resolves the whole chain at once: blasts, then expands and removals, then
+   gravity, round after round. Every step goes into a pooled **`MoveRecord`**.
+3. The model is now final. **`BoardView.PlayMove`** turns the record into one DOTween sequence
+   (stretch, land, pop, expand, fall, per round) and tells **`IMoveEffects`** about each moment as
+   it plays. **`FeelPlayer`** is that listener: sounds, bursts, combo text, shake, haptics.
+4. If the tray is now empty, the presenter starts working out the next three on a worker thread
+   from a copy of the board (**`SlotJellyGenerator`** simulates every jelly in every column, which
+   can take tens of milliseconds). It runs while the animation plays and is put in the tray when the
+   move ends. Input is refused until then, so the model and the screen never disagree.
+5. When the board is empty or full, **`LevelScreenView`** saves progress and shows the result panel.
+
+Everything that decides a level is seeded: the board (`LevelGenerator`), the tray offers (the
+session's own random stream) and the tie-breaks. The same level always plays out the same way for
+the same moves, which is what makes saved levels, the tests and the difficulty report reliable.
+
+**Performance:**
+- Jelly views and burst particles are pooled.
+- `MoveResolver` and the slot generator reuse their buffers.
+- Holding a jelly over the board allocates nothing per frame; `DragInputTests` checks this.
+- DOTween's tween pool is sized at startup, so a big chain does not grow it mid-move.
+- A move allocates a little when it starts, to build its animation, and nothing while it plays.
 
 ### Scopes
 
 `RootLifetimeScope` (prefab, persistent) registers the `SignalBus`, `FileManager`, `UserDataStore`,
-`SceneLoader` and the `LevelList` asset. Each scene has its own scope (`Boot`, `Menu`, `Game`) for
+`LevelStore`, `SceneLoader` and the `LevelList` asset. `GameLifetimeScope` adds the skin, the feel,
+the views, `GamePresenter`, `DragController` and `FeelPlayer`. Each scene has its own scope (`Boot`, `Menu`, `Game`) for
 what only that scene needs, parented to the root automatically.
+
+## Levels
+
+A level is five numbers (`LevelParams`): **Seed**, **Colors**, **GridColumns**, **GridRows** and
+**GridFillRate**. `LevelGenerator` turns them into a starting board, the same board every time.
+
+- **The level path** is `Assets/Data/LevelList.asset`. Level N uses entry N; after the last entry
+  the list repeats. Edit the entries in the inspector.
+- **Making one by hand:** **Window > Merging Blocks > Level Generator**. Set the five numbers,
+  press **Generate** to preview, **Save** to write it as JSON (`UserData/Levels/` in the editor), and
+  **Play** to try it in the game scene. **Load...** opens a saved file. Saved levels are played as
+  they are and never move the player's progress.
+- **Checking difficulty:** **Window > Merging Blocks > Difficulty Report** plays every level in the
+  list with two simulated players and logs a table:
+  - **Careful**: looks one move ahead and takes the move that clears or blasts the most. Its move
+    count is the main difficulty number.
+  - **Random**: plays any move that fits. Its win rate, within 100 moves, says how forgiving a level
+    is. A random player rarely loses outright, because the right slot always offers a blast; it just
+    never finishes.
+
+The shipped list is tuned so the careful player needs 2, 3, 4, 6, 7, 10, 11, 14, 17 and 22 moves,
+while the random player's win rate falls from 80% to 0. The board grows first, then a color is
+added, then the board starts fuller; the seeds were picked from the report. `LevelListTests` fails
+if any level cannot be cleared or is easier than the one before it, so a re-tune is checked.
+
+To re-tune: change an entry, run the report, and try a few seeds until the careful move count sits
+between its neighbours.
 
 ### Look
 
@@ -167,7 +226,21 @@ Progress is written as JSON to `Application.persistentDataPath`. In the editor i
 
 ## Tests
 
-**Window > General > Test Runner**, then Run All on the EditMode and PlayMode tabs. From the command line:
+**Window > General > Test Runner**, then Run All on the EditMode and PlayMode tabs.
+
+- **EditMode:**
+  - Rules: jellies, the board, the move resolver (blasts, expands, gravity, chains), the expander,
+    the slot generator (checked against a brute-force version), and the game session.
+  - Levels: generation (always valid and match-free), JSON save and load, the simulator, and the
+    shipped level list's difficulty ramp.
+  - Services: files, progress, scene and level selection.
+- **PlayMode:**
+  - `AppFlowTests`: boot, menu, a level played to its end, the result screen and its buttons, retry.
+  - `GameSceneTests`: real moves with their animations and the tray refill.
+  - `DragInputTests`: a virtual mouse through the Input System picks up, drops and puts back
+    jellies, and holding a jelly allocates nothing.
+
+From the command line:
 
 ```bash
 Unity -batchmode -projectPath . -runTests -testPlatform EditMode

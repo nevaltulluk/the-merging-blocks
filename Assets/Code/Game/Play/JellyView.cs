@@ -92,7 +92,7 @@ namespace MergingBlocks.Game.Play
             {
                 _size = value;
                 Layout();
-            }, size, seconds).SetTarget(this);
+            }, size, seconds).SetTarget(this).SetLink(gameObject);
         }
 
         public void SetSortingOrder(int order)

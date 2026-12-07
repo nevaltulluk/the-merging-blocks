@@ -27,20 +27,22 @@ namespace MergingBlocks.Services.Levels
         }
 
         // Gentle ramp: the board grows first, then a colour is added, then the board starts fuller.
+        // Seeds were picked with the difficulty report (Window > Merging Blocks > Difficulty Report)
+        // so a careful player needs steadily more moves: 2, 3, 4, 6, 7, 10, 11, 14, 17, 22.
         private static LevelParams[] Defaults()
         {
             return new[]
             {
-                new LevelParams(1001, 3, 4, 5, 0.30f),
-                new LevelParams(1002, 3, 4, 6, 0.35f),
-                new LevelParams(1003, 3, 5, 6, 0.35f),
-                new LevelParams(1004, 4, 5, 6, 0.40f),
-                new LevelParams(1005, 4, 5, 7, 0.40f),
-                new LevelParams(1006, 4, 5, 7, 0.45f),
-                new LevelParams(1007, 5, 5, 7, 0.45f),
-                new LevelParams(1008, 5, 6, 8, 0.50f),
-                new LevelParams(1009, 5, 6, 8, 0.55f),
-                new LevelParams(1010, 6, 6, 8, 0.55f)
+                new LevelParams(1000, 3, 4, 5, 0.30f),
+                new LevelParams(2024, 3, 4, 6, 0.35f),
+                new LevelParams(3003, 3, 5, 6, 0.35f),
+                new LevelParams(4047, 4, 5, 6, 0.40f),
+                new LevelParams(5002, 4, 5, 7, 0.40f),
+                new LevelParams(6000, 4, 5, 7, 0.45f),
+                new LevelParams(7046, 5, 5, 7, 0.45f),
+                new LevelParams(8061, 5, 6, 8, 0.50f),
+                new LevelParams(9000, 5, 6, 8, 0.55f),
+                new LevelParams(10002, 6, 6, 8, 0.55f)
             };
         }
     }
