@@ -1,3 +1,4 @@
+using DG.Tweening;
 using MergingBlocks.Services.Files;
 using MergingBlocks.Services.Levels;
 using MergingBlocks.Services.Progress;
@@ -15,6 +16,17 @@ namespace MergingBlocks.Game.Scopes
     public sealed class RootLifetimeScope : LifetimeScope
     {
         [SerializeField] private LevelList _levels;
+
+        // A big chain runs a few hundred tweens at once (every piece, plus a burst of dots per pop).
+        // Sizing the pool up front avoids DOTween growing it mid-move.
+        private const int TweenCapacity = 500;
+        private const int SequenceCapacity = 200;
+
+        protected override void Awake()
+        {
+            DOTween.SetTweensCapacity(TweenCapacity, SequenceCapacity);
+            base.Awake();
+        }
 
         protected override void Configure(IContainerBuilder builder)
         {

@@ -1,3 +1,4 @@
+using MergingBlocks.Game.Feel;
 using MergingBlocks.Game.Level;
 using MergingBlocks.Game.Play;
 using UnityEngine;
@@ -6,16 +7,28 @@ using VContainer.Unity;
 
 namespace MergingBlocks.Game.Scopes
 {
-    // The level scene: the presenter that runs the round, the drag input, and the views they drive.
+    // The level scene: the presenter that runs the round, the drag input, the views they drive, and
+    // the feedback (sounds and effects) that plays over them.
     public sealed class GameLifetimeScope : LifetimeScope
     {
         [SerializeField] private JellySkin _skin;
         [SerializeField] private Camera _camera;
+        [SerializeField] private GameFeel _feel;
 
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_skin);
             builder.RegisterInstance(_camera);
+
+            // Without the asset the game still runs, just silent and without effects.
+            if (_feel == null)
+            {
+                Debug.LogWarning($"[{nameof(GameLifetimeScope)}] No GameFeel set; using empty defaults.", this);
+                _feel = ScriptableObject.CreateInstance<GameFeel>();
+            }
+
+            builder.RegisterInstance(_feel);
+            builder.Register<FeelPlayer>(Lifetime.Scoped);
 
             builder.RegisterComponentInHierarchy<LevelScreenView>();
             builder.RegisterComponentInHierarchy<BoardView>();

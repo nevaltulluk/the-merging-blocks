@@ -1,5 +1,6 @@
 using DG.Tweening;
 using MergingBlocks.Core.Model;
+using MergingBlocks.Game.Feel;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VContainer.Unity;
@@ -21,13 +22,15 @@ namespace MergingBlocks.Game.Play
         private readonly GamePresenter _game;
         private readonly BoardView _board;
         private readonly TrayView _tray;
+        private readonly FeelPlayer _feel;
 
         private int _slot = -1;
         private JellyView _view;
         private int _column = -1;
 
-        public DragController(Camera camera, GamePresenter game, BoardView board, TrayView tray)
+        public DragController(Camera camera, GamePresenter game, BoardView board, TrayView tray, FeelPlayer feel)
         {
+            _feel = feel;
             _camera = camera;
             _game = game;
             _board = board;
@@ -76,7 +79,11 @@ namespace MergingBlocks.Game.Play
             _slot = slot;
             _view = _tray.Lift(slot);
             _view.ResizeTo(_game.Layout.CellSize, GrowSeconds);
-            _view.transform.DOPunchScale(Vector3.one * 0.08f, GrowSeconds * 1.5f, 6, 0.5f).SetLink(_view.gameObject);
+            _view.transform.DOKill();
+            _view.Squash(-_board.Skin.PickupSquash, _board.Skin.SquashSeconds)
+                .SetTarget(_view.transform)
+                .SetLink(_view.gameObject);
+            _feel.PickedUp();
             Move(world);
         }
 
@@ -111,6 +118,7 @@ namespace MergingBlocks.Game.Play
             {
                 _board.HideLanding();
                 _tray.Return(_slot, _view);
+                _feel.PutBack();
             }
 
             _slot = -1;
