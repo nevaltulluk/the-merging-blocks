@@ -77,7 +77,7 @@ namespace MergingBlocks.Services.Levels
                 names.Add(Path.GetFileNameWithoutExtension(path));
             }
 
-            names.Sort(StringComparer.OrdinalIgnoreCase);
+            names.Sort(string.CompareOrdinal);
             return names;
         }
 
