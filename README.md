@@ -151,6 +151,12 @@ them. The skin warns in the console when a sprite has no slice borders.
 **Result screen**: slots on the **ResultPanel** object in `GameScene` (Win Banner, Lose Banner,
 Win Mascot, Lose Mascot). They use the art in `Assets/Art/AIGenerated/`.
 
+**Sounds and effects**: slots on `Assets/Data/GameFeel.asset`: pick-up, put-back, land, pop,
+combo, win and lose clips, the burst particle sprite and the combo font. It also holds the volume,
+how pop pitch changes per color and per chain link, the combo words and colors, when the camera
+shakes and how hard, and whether phones buzz. Any clip left empty is skipped. The placeholder clips
+in `Assets/Audio/Placeholder/` are synthesized. Squash and stretch amounts are on the jelly skin.
+
 **Buttons, banners and menus**: plain UI Images in the scenes, using `Assets/Art/AIGenerated/`.
 Overwriting those files is the quickest swap.
 

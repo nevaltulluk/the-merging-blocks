@@ -76,11 +76,11 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 7: Game feel
 
-- [ ] Squash and stretch on pick-up, drop and landing
-- [ ] Blast particles and a short pop per color
-- [ ] Combo feedback that grows with chain length
-- [ ] Sound effects and haptics on mobile
-- [ ] Small camera shake on big chains
+- [x] Squash and stretch on pick-up, drop and landing
+- [x] Blast particles and a short pop per color
+- [x] Combo feedback that grows with chain length
+- [x] Sound effects and haptics on mobile
+- [x] Small camera shake on big chains
 
 ## Phase 8: Polish and wrap-up
 

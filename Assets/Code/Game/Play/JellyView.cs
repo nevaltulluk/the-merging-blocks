@@ -156,6 +156,29 @@ namespace MergingBlocks.Game.Play
             return sequence;
         }
 
+        // Flattens and widens, then wobbles back: a landing. A negative amount makes it tall and thin.
+        // Not linked to the object, so it can be nested in a move's sequence.
+        public Tween Squash(float amount, float seconds)
+        {
+            return DOTween.Sequence()
+                .Append(transform.DOScale(new Vector3(1f + amount, 1f - amount, 1f), seconds * 0.25f).SetEase(Ease.OutQuad))
+                .Append(transform.DOScale(Vector3.one, seconds * 0.75f).SetEase(Ease.OutElastic, 1.1f, 0.35f));
+        }
+
+        // Grows tall and thin over the whole time: falling fast.
+        public Tween Stretch(float amount, float seconds)
+        {
+            return transform.DOScale(new Vector3(1f - amount, 1f + amount, 1f), seconds).SetEase(Ease.InQuad);
+        }
+
+        // Where the piece of this color is now, for effects; false when the jelly has no such piece.
+        public bool TryGetPiece(JellyColor color, out Transform piece)
+        {
+            int index = IndexOf(color);
+            piece = index >= 0 ? _pieces[index].transform : null;
+            return piece != null;
+        }
+
         // The whole jelly goes (its last piece has just blasted).
         public Tween Vanish()
         {

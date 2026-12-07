@@ -65,6 +65,14 @@ namespace MergingBlocks.Game.Play
         [SerializeField] private float _fallSecondsPerCell = 0.07f;
         [SerializeField] private float _trayPopSeconds = 0.25f;
 
+        [Header("Squash and stretch (fraction of the size)")]
+        [SerializeField, Range(0f, 0.4f)] private float _pickupSquash = 0.14f;
+        [SerializeField, Range(0f, 0.4f)] private float _dropStretch = 0.12f;
+        [SerializeField, Range(0f, 0.4f)] private float _landSquash = 0.2f;
+        [SerializeField, Range(0f, 0.4f)] private float _fallStretch = 0.08f;
+        [SerializeField, Range(0f, 0.4f)] private float _fallSquash = 0.14f;
+        [SerializeField] private float _squashSeconds = 0.32f;
+
         public Sprite RoundedSquare => _roundedSquare;
         public Sprite JellyBody => _jellyBody != null ? _jellyBody : _roundedSquare;
         public Sprite JellyShine => _jellyShine;
@@ -92,6 +100,13 @@ namespace MergingBlocks.Game.Play
         public float ExpandSeconds => _expandSeconds;
         public float FallSecondsPerCell => _fallSecondsPerCell;
         public float TrayPopSeconds => _trayPopSeconds;
+
+        public float PickupSquash => _pickupSquash;
+        public float DropStretch => _dropStretch;
+        public float LandSquash => _landSquash;
+        public float FallStretch => _fallStretch;
+        public float FallSquash => _fallSquash;
+        public float SquashSeconds => _squashSeconds;
 
 #if UNITY_EDITOR
         // Swapped-in art is drawn 9-sliced, so a sprite without borders stretches its rounded corners.

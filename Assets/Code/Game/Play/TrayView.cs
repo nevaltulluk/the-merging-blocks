@@ -103,7 +103,11 @@ namespace MergingBlocks.Game.Play
             _views[slot] = view;
             view.SetSortingOrder(BoardView.JellyOrder);
             view.transform.DOKill();
-            view.transform.DOMove(_anchors[slot], _skin.ReturnSeconds).SetEase(Ease.OutBack).SetLink(view.gameObject);
+            DOTween.Sequence()
+                .Append(view.transform.DOMove(_anchors[slot], _skin.ReturnSeconds).SetEase(Ease.OutQuad))
+                .Append(view.Squash(_skin.FallSquash, _skin.SquashSeconds))
+                .SetTarget(view.transform)
+                .SetLink(view.gameObject);
             view.ResizeTo(_jellySize, _skin.ReturnSeconds);
         }
     }

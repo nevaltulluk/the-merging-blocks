@@ -31,6 +31,8 @@ namespace MergingBlocks.Game.Play
 
         public BoardLayout Layout { get; private set; }
 
+        public JellySkin Skin => _skin;
+
         public void Build(Board board, BoardLayout layout, JellySkin skin)
         {
             _skin = skin;
@@ -123,34 +125,60 @@ namespace MergingBlocks.Game.Play
             _pool.Push(view);
         }
 
-        // Plays a move: the dropped view (wherever it is now) slides into its cell, then each round of
-        // the chain plays as blasts, then expands and removals, then falls. The board's own bookkeeping
-        // of which view sits where is updated as the animation is built, in the same order.
-        public Sequence PlayMove(MoveRecord record, JellyView dropped)
+        // Plays a move: the dropped view (wherever it is now) stretches into its cell and squashes on
+        // landing, then each round of the chain plays as blasts, then expands and removals, then falls.
+        // The board's own bookkeeping of which view sits where is updated as the animation is built, in
+        // the same order. `effects` hears about each moment as it plays.
+        public Sequence PlayMove(MoveRecord record, JellyView dropped, IMoveEffects effects = null)
         {
             Sequence sequence = DOTween.Sequence().SetLink(gameObject);
             HideLanding();
 
             Vector3 landing = Layout.CellCenter(record.Placed);
             dropped.SetSortingOrder(JellyOrder);
+            dropped.transform.DOKill();
             _views[Index(record.Placed)] = dropped;
             sequence.Append(dropped.transform.DOMove(landing, _skin.DropSeconds).SetEase(Ease.InQuad));
-            sequence.Append(dropped.transform.DOPunchScale(new Vector3(0.12f, -0.12f, 0f), 0.18f, 6, 0.6f));
+            sequence.Join(dropped.Stretch(_skin.DropStretch, _skin.DropSeconds));
+            if (effects != null)
+            {
+                sequence.AppendCallback(() => effects.Landed(landing));
+            }
+
+            // The chain starts while the landing wobble settles, so it does not feel like a wait.
+            float squashStart = sequence.Duration(false);
+            sequence.Append(dropped.Squash(_skin.LandSquash, _skin.SquashSeconds));
+            float chainStart = squashStart + _skin.SquashSeconds * 0.45f;
 
             for (int r = 0; r < record.RoundCount; r++)
             {
-                PlayRound(sequence, record.GetRound(r));
+                chainStart = PlayRound(sequence, record.GetRound(r), r, chainStart, effects);
             }
 
             return sequence;
         }
 
-        private void PlayRound(Sequence sequence, ResolveRound round)
+        // Builds one round from `start`, and returns when it ends.
+        private float PlayRound(Sequence sequence, ResolveRound round, int index, float start, IMoveEffects effects)
         {
-            float start = sequence.Duration(false);
+            if (effects != null)
+            {
+                int blasts = round.Blasts.Count;
+                sequence.InsertCallback(start, () => effects.RoundStarted(index, blasts));
+            }
+
             foreach (PieceBlast blast in round.Blasts)
             {
-                sequence.Insert(start, ViewAt(blast.Cell).Blast(blast.Color));
+                JellyView view = ViewAt(blast.Cell);
+                if (effects != null && view.TryGetPiece(blast.Color, out Transform piece))
+                {
+                    Color color = _skin.ColorOf(blast.Color);
+                    int colorIndex = blast.Color.Index;
+                    sequence.InsertCallback(start + _skin.BlastSeconds * 0.5f,
+                        () => effects.Blasted(piece.position, color, colorIndex, index));
+                }
+
+                sequence.Insert(start, view.Blast(blast.Color));
             }
 
             float afterBlast = start + _skin.BlastSeconds;
@@ -168,15 +196,30 @@ namespace MergingBlocks.Game.Play
             }
 
             float afterExpand = afterBlast + _skin.ExpandSeconds;
+            float end = afterExpand;
+            float firstLanding = float.MaxValue;
             foreach (JellyFall fall in round.Falls)
             {
                 JellyView view = ViewAt(fall.From);
                 _views[Index(fall.From)] = null;
                 _views[Index(fall.To)] = view;
 
-                float seconds = _skin.FallSecondsPerCell * (fall.From.Y - fall.To.Y) + 0.12f;
-                sequence.Insert(afterExpand, view.transform.DOMove(Layout.CellCenter(fall.To), seconds).SetEase(Ease.OutBounce));
+                // Stretches as it speeds up, squashes when it lands.
+                float seconds = _skin.FallSecondsPerCell * (fall.From.Y - fall.To.Y) + 0.1f;
+                float landed = afterExpand + seconds;
+                sequence.Insert(afterExpand, view.transform.DOMove(Layout.CellCenter(fall.To), seconds).SetEase(Ease.InQuad));
+                sequence.Insert(afterExpand, view.Stretch(_skin.FallStretch, seconds));
+                sequence.Insert(landed, view.Squash(_skin.FallSquash, _skin.SquashSeconds));
+                firstLanding = Mathf.Min(firstLanding, landed);
+                end = Mathf.Max(end, landed + _skin.SquashSeconds * 0.45f);
             }
+
+            if (effects != null && round.Falls.Count > 0)
+            {
+                sequence.InsertCallback(firstLanding, effects.Fell);
+            }
+
+            return end;
         }
 
         private JellyView ViewAt(Cell cell) => _views[Index(cell)];
