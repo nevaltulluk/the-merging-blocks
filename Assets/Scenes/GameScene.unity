@@ -2378,6 +2378,7 @@ MonoBehaviour:
   autoInjectGameObjects: []
   _skin: {fileID: 11400000, guid: 8b9910c4fb9d14578b99310dd1401549, type: 2}
   _camera: {fileID: 2098747969}
+  _feel: {fileID: 11400000, guid: ef4c7179e904449e2b090788ecca895d, type: 2}
 --- !u!4 &1984820049
 Transform:
   m_ObjectHideFlags: 0
@@ -2632,6 +2633,7 @@ GameObject:
   - component: {fileID: 2098747970}
   - component: {fileID: 2098747969}
   - component: {fileID: 2098747968}
+  - component: {fileID: 2098747971}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2749,6 +2751,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &2098747971
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2098747967}
+  m_Enabled: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

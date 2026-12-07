@@ -3,6 +3,7 @@ using DG.Tweening;
 using MergingBlocks.Core.Levels;
 using MergingBlocks.Core.Model;
 using MergingBlocks.Core.Rules;
+using MergingBlocks.Game.Feel;
 using MergingBlocks.Game.Level;
 using MergingBlocks.Services.Scenes;
 using UnityEngine;
@@ -29,14 +30,16 @@ namespace MergingBlocks.Game.Play
         private readonly TrayView _tray;
         private readonly Camera _camera;
         private readonly LevelScreenView _screen;
+        private readonly FeelPlayer _feel;
         private readonly MoveRecord _record = new MoveRecord();
 
         private GameSession _session;
         private Sequence _move;
 
         public GamePresenter(SceneLoader scenes, JellySkin skin, BoardView board, TrayView tray, Camera camera,
-            LevelScreenView screen)
+            LevelScreenView screen, FeelPlayer feel)
         {
+            _feel = feel;
             _scenes = scenes;
             _skin = skin;
             _board = board;
@@ -90,7 +93,7 @@ namespace MergingBlocks.Game.Play
         public void Drop(int slot, int column, JellyView view)
         {
             _session.Play(slot, column, _record);
-            _move = _board.PlayMove(_record, view).OnComplete(OnMoveFinished);
+            _move = _board.PlayMove(_record, view, _feel).OnComplete(OnMoveFinished);
         }
 
         public void Dispose() => _move?.Kill();
@@ -101,6 +104,11 @@ namespace MergingBlocks.Game.Play
             if (_session.TrayRefilled)
             {
                 _tray.Show(_session.Tray);
+            }
+
+            if (_session.State != GameState.Playing)
+            {
+                _feel.LevelEnded(_session.State == GameState.Won);
             }
 
             _screen.Show(_session.State, _session.Moves);
