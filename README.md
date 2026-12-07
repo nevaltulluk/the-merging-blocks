@@ -207,8 +207,9 @@ generated and fake a 3D look with flat sprites:
 Pieces come in three shapes (quarter, half, full), so the sprites are drawn 9-sliced to fit all of
 them. The skin warns in the console when a sprite has no slice borders.
 
-**Result screen**: slots on the **ResultPanel** object in `GameScene` (Win Banner, Lose Banner,
-Win Mascot, Lose Mascot). They use the art in `Assets/Art/AIGenerated/`.
+**Result screen**: the banners and mascots are slots on the **ResultPanel** object in `GameScene`
+(Win Banner, Lose Banner, Win Mascot, Lose Mascot), so win and lose can differ. They point at the
+mocks below.
 
 **Sounds and effects**: slots on `Assets/Data/GameFeel.asset`: pick-up, put-back, land, pop,
 combo, win and lose clips, the burst particle sprite and the combo font. It also holds the volume,
@@ -222,8 +223,29 @@ both. `SettingsView` only needs its fields: the open, close and toggle buttons, 
 backgrounds and their On/Off labels, and the version text. Tapping the dimmed background also closes
 the panel.
 
-**Buttons, banners and menus**: plain UI Images in the scenes, using `Assets/Art/AIGenerated/`.
-Overwriting those files is the quickest swap.
+**UI images**: every UI image has its own mock sprite in `Assets/Art/UI/`, named after what it
+is. Each mock is drawn at the exact size it appears on screen (in pixels at the 1080x1920 reference
+resolution) and shows its file name and size in its corners. To replace one, save your art over the
+file **at the same pixel size**; it then fits exactly. The images are not stretched or
+aspect-fitted, so art with a lot of transparent padding will look small: crop it to the content.
+
+| File | Size | Used for |
+|------|------|----------|
+| `LoadingBarFrame.png` | 900x90 | Boot: the loading bar's frame |
+| `LoadingBarFill.png` | 880x70 | Boot: the bar's fill (tinted blue, filled left to right) |
+| `PlayButton.png` | 640x200 | Menu: the big play button |
+| `LevelNode.png` | 200x200 | Menu: each level on the path (faded for levels ahead) |
+| `SettingsButton.png` | 220x110 | Menu and game header: opens settings |
+| `BackButton.png` | 220x110 | Game header: back to the menu |
+| `ResultBannerWin.png` / `ResultBannerLose.png` | 900x220 | Result screen title banner |
+| `ResultMascotWin.png` / `ResultMascotLose.png` | 560x560 | Result screen picture |
+| `ResultPrimaryButton.png` | 560x180 | Result screen: Next level / Retry / Play again |
+| `ResultMenuButton.png` | 380x130 | Result screen: back to the menu |
+| `SettingsCard.png` | 860x1000 | Settings panel background |
+| `SettingsToggle.png` | 240x120 | Settings On/Off switch (tinted green or grey by `SettingsView`) |
+| `SettingsCloseButton.png` | 440x150 | Settings panel: Close |
+
+The dimmed backgrounds behind the result and settings panels are plain colors, with no image.
 
 ### Settings
 
