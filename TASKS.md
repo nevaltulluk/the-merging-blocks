@@ -24,14 +24,14 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 2: Level generation and save/load
 
-- [ ] Seeded random wrapper in Core (deterministic, no `UnityEngine.Random`)
-- [ ] `LevelGenerator`: params to starting board, filling `GridFillRate` of the cells
-- [ ] Generated boards start stable: no blasts waiting to happen, jellies resting on the bottom (gravity)
-- [ ] Only use `Colors` different colors
-- [ ] Level JSON format (params plus board) and save through `FileManager`
-- [ ] Load a saved level and play it
-- [ ] Editor tool: set params, preview, generate, save to JSON
-- [ ] Tests: same seed gives the same board, fill rate is respected, save then load round-trips
+- [x] Seeded random wrapper in Core (deterministic, no `UnityEngine.Random`)
+- [x] `LevelGenerator`: params to starting board, filling `GridFillRate` of the cells
+- [x] Generated boards start stable: no blasts waiting to happen, jellies resting on the bottom (gravity)
+- [x] Only use `Colors` different colors
+- [x] Level JSON format (params plus board) and save through `FileManager`
+- [x] Load a saved level and play it (editor Play button and `SceneLoader.LoadSavedLevel`; the board shows up in Phase 5)
+- [x] Editor tool: set params, preview, generate, save to JSON
+- [x] Tests: same seed gives the same board, fill rate is respected, save then load round-trips
 
 ## Phase 3: Core mechanics (resolver)
 

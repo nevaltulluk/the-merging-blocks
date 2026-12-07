@@ -161,6 +161,30 @@ namespace MergingBlocks.Core.Model
             }
         }
 
+        // Does any quarter on this jelly's edge facing `side` have the same color as the quarter it
+        // touches in `neighbour` (the jelly on that side)? Colors only touch along a shared edge,
+        // quarter to quarter: a jelly's top-right meets its right neighbour's top-left.
+        public bool MatchesAcross(Direction side, Jelly neighbour)
+        {
+            QuarterMask edge = Quarters.Edge(side);
+            for (int i = 0; i < Quarters.Count; i++)
+            {
+                Quarter quarter = (Quarter)i;
+                if (!edge.Contains(quarter))
+                {
+                    continue;
+                }
+
+                JellyColor color = this[quarter];
+                if (!color.IsNone && color == neighbour[quarter.Across(side)])
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool Equals(Jelly other)
         {
             return _topLeft == other._topLeft && _topRight == other._topRight
