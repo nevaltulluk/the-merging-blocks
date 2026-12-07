@@ -13,6 +13,23 @@ namespace MergingBlocks.Game.Play
         [Tooltip("A white, 9-sliced rounded square. Tinted per color, so it should be white.")]
         [SerializeField] private Sprite _roundedSquare;
 
+        // The faked 3D look: a body with a baked bevel (tinted), an untinted gloss drawn over it, a soft
+        // shadow under each jelly, and cells shaded to look sunk into the board.
+        [Tooltip("Grayscale 9-sliced body with a baked bevel. Tinted per color.")]
+        [SerializeField] private Sprite _jellyBody;
+
+        [Tooltip("White gloss with alpha, drawn untinted over each piece.")]
+        [SerializeField] private Sprite _jellyShine;
+
+        [Tooltip("Soft blurred rounded square, 9-sliced, with a transparent margin around the shape.")]
+        [SerializeField] private Sprite _shadow;
+
+        [Tooltip("Margin around the shape in the shadow sprite, in pixels.")]
+        [SerializeField] private float _shadowMarginPixels = 32f;
+
+        [Tooltip("Grayscale 9-sliced cell with a baked inner shadow. Tinted with the cell color.")]
+        [SerializeField] private Sprite _cellInset;
+
         [Tooltip("Color index 1 is the first entry.")]
         [SerializeField] private Color[] _colors =
         {
@@ -31,11 +48,14 @@ namespace MergingBlocks.Game.Play
         [SerializeField] private Color _highlightColor = new Color(1f, 1f, 1f, 0.35f);
         [SerializeField] private Color _jellyBaseColor = new Color(1f, 1f, 1f, 0.9f);
         [SerializeField, Range(0f, 1f)] private float _ghostAlpha = 0.45f;
+        [SerializeField] private Color _shadowColor = new Color(0f, 0f, 0f, 0.4f);
+        [SerializeField, Range(0f, 1f)] private float _shineAlpha = 1f;
 
         [Header("Shape (fractions of a cell)")]
         [SerializeField, Range(0f, 0.2f)] private float _cellPadding = 0.04f;
         [SerializeField, Range(0f, 0.2f)] private float _jellyPadding = 0.05f;
         [SerializeField, Range(0f, 0.2f)] private float _pieceGap = 0.05f;
+        [SerializeField, Range(0f, 0.3f)] private float _shadowDrop = 0.08f;
 
         [Header("Timing (seconds)")]
         [SerializeField] private float _dropSeconds = 0.14f;
@@ -46,6 +66,16 @@ namespace MergingBlocks.Game.Play
         [SerializeField] private float _trayPopSeconds = 0.25f;
 
         public Sprite RoundedSquare => _roundedSquare;
+        public Sprite JellyBody => _jellyBody != null ? _jellyBody : _roundedSquare;
+        public Sprite JellyShine => _jellyShine;
+        public Sprite Shadow => _shadow;
+        public Sprite CellInset => _cellInset != null ? _cellInset : _roundedSquare;
+        public Color ShadowColor => _shadowColor;
+        public float ShineAlpha => _shineAlpha;
+        public float ShadowDrop => _shadowDrop;
+
+        // The shadow sprite's transparent margin in world units, so the shadow can be sized to its shape.
+        public float ShadowMargin => _shadow != null ? _shadowMarginPixels / _shadow.pixelsPerUnit : 0f;
         public Color BoardColor => _boardColor;
         public Color CellColor => _cellColor;
         public Color HighlightColor => _highlightColor;

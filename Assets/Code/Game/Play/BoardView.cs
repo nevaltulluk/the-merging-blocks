@@ -38,7 +38,7 @@ namespace MergingBlocks.Game.Play
             _views = new JellyView[board.CellCount];
 
             float padding = layout.CellSize * 0.18f;
-            _background.sprite = skin.RoundedSquare;
+            _background.sprite = skin.JellyBody;
             _background.drawMode = SpriteDrawMode.Sliced;
             _background.color = skin.BoardColor;
             _background.size = layout.Bounds.size + Vector2.one * padding * 2f;
@@ -52,7 +52,7 @@ namespace MergingBlocks.Game.Play
                 {
                     SpriteRenderer cell = Instantiate(_cellPrefab, transform);
                     cell.name = $"Cell {x},{y}";
-                    cell.sprite = skin.RoundedSquare;
+                    cell.sprite = skin.CellInset;
                     cell.drawMode = SpriteDrawMode.Sliced;
                     cell.size = new Vector2(cellSize, cellSize);
                     cell.color = skin.CellColor;

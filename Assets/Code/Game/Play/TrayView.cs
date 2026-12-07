@@ -34,7 +34,7 @@ namespace MergingBlocks.Game.Play
                 _anchors[slot] = new Vector3(area.xMin + slotWidth * (slot + 0.5f), area.center.y, 0f);
 
                 SpriteRenderer background = _slotBackgrounds[slot];
-                background.sprite = skin.RoundedSquare;
+                background.sprite = skin.CellInset;
                 background.drawMode = SpriteDrawMode.Sliced;
                 background.size = Vector2.one * _jellySize * 1.2f;
                 background.color = skin.CellColor;
@@ -57,7 +57,8 @@ namespace MergingBlocks.Game.Play
                 view.SetSortingOrder(BoardView.JellyOrder);
                 view.transform.position = _anchors[slot];
                 view.transform.localScale = Vector3.zero;
-                view.transform.DOScale(1f, _skin.TrayPopSeconds).SetEase(Ease.OutBack).SetDelay(slot * 0.06f);
+                view.transform.DOScale(1f, _skin.TrayPopSeconds).SetEase(Ease.OutBack).SetDelay(slot * 0.06f)
+                    .SetLink(view.gameObject);
                 _views[slot] = view;
             }
         }
@@ -102,7 +103,7 @@ namespace MergingBlocks.Game.Play
             _views[slot] = view;
             view.SetSortingOrder(BoardView.JellyOrder);
             view.transform.DOKill();
-            view.transform.DOMove(_anchors[slot], _skin.ReturnSeconds).SetEase(Ease.OutBack);
+            view.transform.DOMove(_anchors[slot], _skin.ReturnSeconds).SetEase(Ease.OutBack).SetLink(view.gameObject);
             view.ResizeTo(_jellySize, _skin.ReturnSeconds);
         }
     }

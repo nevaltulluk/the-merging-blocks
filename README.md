@@ -127,9 +127,17 @@ what only that scene needs, parented to the root automatically.
 ### Look
 
 `Assets/Data/JellySkin.asset` holds the jelly colors, board colors, shape padding and animation
-timings. The art is a single white rounded square in `Assets/Art/Placeholder/`, tinted per color,
-so swapping in real art means changing that sprite (and the `JellyView` prefab if the pieces need
-more than one renderer each).
+timings. The art in `Assets/Art/Placeholder/` is generated placeholder art that fakes a 3D look
+with flat sprites:
+
+- `JellyBody`: a grayscale rounded square with a baked bevel (lighter top, darker bottom lip),
+  tinted per color.
+- `JellyShine`: a white gloss band and hot spot drawn untinted over each piece.
+- `SoftShadow`: a blurred shadow a little below each jelly.
+- `CellInset`: cells and tray slots with an inner shadow under the top edge, so they look sunk in.
+
+All of them are 9-sliced, so one sprite fits every piece shape. Swapping in real art means
+replacing these sprites in the skin.
 
 ### Save data
 
