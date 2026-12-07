@@ -2,6 +2,7 @@ using DG.Tweening;
 using MergingBlocks.Core.Model;
 using MergingBlocks.Game.Feel;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using VContainer.Unity;
 
@@ -50,7 +51,7 @@ namespace MergingBlocks.Game.Play
             Vector2 world = _camera.ScreenToWorldPoint(pointer.position.ReadValue());
             if (!IsDragging)
             {
-                if (pointer.press.wasPressedThisFrame && _game.AcceptsInput)
+                if (pointer.press.wasPressedThisFrame && _game.AcceptsInput && !IsOverUi())
                 {
                     Begin(world);
                 }
@@ -66,6 +67,13 @@ namespace MergingBlocks.Game.Play
             {
                 End();
             }
+        }
+
+        // A press on a button or an open panel (settings, result) belongs to the UI, not the board.
+        private static bool IsOverUi()
+        {
+            EventSystem events = EventSystem.current;
+            return events != null && events.IsPointerOverGameObject();
         }
 
         private void Begin(Vector2 world)
