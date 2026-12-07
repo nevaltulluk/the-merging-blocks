@@ -5,21 +5,26 @@ using UnityEngine;
 
 namespace MergingBlocks.Game.Play
 {
-    // Draws one jelly: a soft base and one rounded rectangle per color piece. Pieces are laid out from
-    // the jelly's quarter masks, so a 2x1 piece is one wide shape, not two squares.
+    // Draws one jelly: a soft shadow, a base, and one rounded rectangle per color piece with a gloss on
+    // top (the faked 3D look). Pieces are laid out from the jelly's quarter masks, so a 2x1 piece is one
+    // wide shape, not two squares. The shadow and the glosses are made here, not in the prefab.
     //
     // The tween methods update the view's idea of the jelly as soon as they are called, not when the
     // tween plays. A move's animation is built in order up front, so each call sees the state the
     // previous ones left.
     public sealed class JellyView : MonoBehaviour
     {
-        private const int BaseOrder = 0;
-        private const int PieceOrder = 1;
+        private const int ShadowOrder = 0;
+        private const int BaseOrder = 1;
+        private const int PieceOrder = 2;
+        private const int ShineOrder = 3;
 
         [SerializeField] private SpriteRenderer _base;
         [SerializeField] private SpriteRenderer[] _pieces = new SpriteRenderer[Quarters.Count];
 
         private readonly JellyColor[] _pieceColors = new JellyColor[Quarters.Count];
+        private SpriteRenderer[] _shines;
+        private SpriteRenderer _shadow;
         private JellySkin _skin;
         private float _size;
         private float _alpha = 1f;
@@ -30,13 +35,30 @@ namespace MergingBlocks.Game.Play
         public void Init(JellySkin skin)
         {
             _skin = skin;
-            _base.sprite = skin.RoundedSquare;
+            _base.sprite = skin.JellyBody;
             _base.drawMode = SpriteDrawMode.Sliced;
-            foreach (SpriteRenderer piece in _pieces)
+
+            _shadow = CreateRenderer("Shadow", transform, skin.Shadow);
+            _shadow.gameObject.SetActive(skin.Shadow != null);
+
+            _shines = new SpriteRenderer[_pieces.Length];
+            for (int i = 0; i < _pieces.Length; i++)
             {
-                piece.sprite = skin.RoundedSquare;
-                piece.drawMode = SpriteDrawMode.Sliced;
+                _pieces[i].sprite = skin.JellyBody;
+                _pieces[i].drawMode = SpriteDrawMode.Sliced;
+                _shines[i] = CreateRenderer("Shine", _pieces[i].transform, skin.JellyShine);
+                _shines[i].gameObject.SetActive(skin.JellyShine != null);
             }
+        }
+
+        private static SpriteRenderer CreateRenderer(string name, Transform parent, Sprite sprite)
+        {
+            GameObject child = new GameObject(name);
+            child.transform.SetParent(parent, false);
+            SpriteRenderer renderer = child.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.drawMode = SpriteDrawMode.Sliced;
+            return renderer;
         }
 
         // Shows the jelly at once, at the given width in world units, stopping anything it was playing.
@@ -75,10 +97,12 @@ namespace MergingBlocks.Game.Play
 
         public void SetSortingOrder(int order)
         {
+            _shadow.sortingOrder = order + ShadowOrder;
             _base.sortingOrder = order + BaseOrder;
-            foreach (SpriteRenderer piece in _pieces)
+            for (int i = 0; i < _pieces.Length; i++)
             {
-                piece.sortingOrder = order + PieceOrder;
+                _pieces[i].sortingOrder = order + PieceOrder;
+                _shines[i].sortingOrder = order + ShineOrder;
             }
         }
 
@@ -125,8 +149,8 @@ namespace MergingBlocks.Game.Play
                 SpriteRenderer renderer = _pieces[index];
                 PieceRect(pieces[p].Quarters, out Vector2 center, out Vector2 size);
                 sequence.Join(renderer.transform.DOLocalMove(center, _skin.ExpandSeconds).SetEase(Ease.OutBack));
-                sequence.Join(DOTween.To(() => renderer.size, value => renderer.size = value, size, _skin.ExpandSeconds)
-                    .SetEase(Ease.OutBack));
+                sequence.Join(DOTween.To(() => renderer.size, value => SetPieceSize(index, value), size,
+                    _skin.ExpandSeconds).SetEase(Ease.OutBack));
             }
 
             return sequence;
@@ -148,6 +172,12 @@ namespace MergingBlocks.Game.Play
             _base.size = new Vector2(inner, inner);
             _base.color = WithAlpha(_skin.JellyBaseColor);
 
+            // The shadow sits a little below the jelly, as if lit from above.
+            float margin = _skin.ShadowMargin;
+            _shadow.size = new Vector2(inner + margin * 2f, inner + margin * 2f);
+            _shadow.transform.localPosition = new Vector3(0f, -_size * _skin.ShadowDrop, 0f);
+            _shadow.color = WithAlpha(_skin.ShadowColor);
+
             Span<Piece> pieces = stackalloc Piece[Quarters.Count];
             int count = Jelly.CopyPieces(pieces);
             for (int p = 0; p < count; p++)
@@ -162,8 +192,15 @@ namespace MergingBlocks.Game.Play
                 renderer.color = WithAlpha(_skin.ColorOf(pieces[p].Color));
                 PieceRect(pieces[p].Quarters, out Vector2 center, out Vector2 size);
                 renderer.transform.localPosition = center;
-                renderer.size = size;
+                _shines[index].color = WithAlpha(new Color(1f, 1f, 1f, _skin.ShineAlpha));
+                SetPieceSize(index, size);
             }
+        }
+
+        private void SetPieceSize(int index, Vector2 size)
+        {
+            _pieces[index].size = size;
+            _shines[index].size = size;
         }
 
         private int IndexOf(JellyColor color)
