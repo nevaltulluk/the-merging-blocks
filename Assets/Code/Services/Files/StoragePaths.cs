@@ -9,6 +9,7 @@ namespace MergingBlocks.Services.Files
     public static class StoragePaths
     {
         public const string UserDataFileName = "userdata.json";
+        public const string LevelsFolderName = "Levels";
 
         private const string EditorDataFolder = "UserData";
 

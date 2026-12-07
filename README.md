@@ -70,6 +70,10 @@ live in a root VContainer scope that `VContainerSettings` spawns before any scen
 The **Scenes** menu in the menu bar opens each scene (Cmd+Shift+1/2/3). The toolbar has a
 **Time** slider for watching chain reactions in slow motion; right-click it to reset to 1x.
 
+**Window > Merging Blocks > Level Generator** builds a board from the five level params, previews
+it, saves it as JSON (to `UserData/Levels/` in the editor) and loads saved files back. **Play**
+saves the level and opens it in the game scene.
+
 | Scene | What it is |
 | --- | --- |
 | `BootScene` | Loading bar, then hands over to the menu. |

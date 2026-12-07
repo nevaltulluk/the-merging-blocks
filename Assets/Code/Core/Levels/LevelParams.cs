@@ -1,4 +1,5 @@
 using System;
+using MergingBlocks.Core.Model;
 
 namespace MergingBlocks.Core.Levels
 {
@@ -11,6 +12,7 @@ namespace MergingBlocks.Core.Levels
     public sealed class LevelParams
     {
         public const int MinColors = 2;
+        public const int MaxColors = JellyColor.MaxColors;
         public const int MinGridSize = 3;
 
         public int Seed;
@@ -37,6 +39,7 @@ namespace MergingBlocks.Core.Levels
         public bool IsValid()
         {
             return Colors >= MinColors
+                   && Colors <= MaxColors
                    && GridColumns >= MinGridSize
                    && GridRows >= MinGridSize
                    && GridFillRate >= 0f

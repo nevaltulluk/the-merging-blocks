@@ -25,6 +25,8 @@ namespace MergingBlocks.Game.Scopes
             builder.Register<UserDataStore>(Lifetime.Singleton)
                 .WithParameter("path", StoragePaths.GetWritablePath(StoragePaths.UserDataFileName))
                 .As<IUserDataStore>();
+            builder.Register<LevelStore>(Lifetime.Singleton)
+                .WithParameter("folder", StoragePaths.GetWritablePath(StoragePaths.LevelsFolderName));
             builder.Register<SceneLoader>(Lifetime.Singleton);
         }
     }
