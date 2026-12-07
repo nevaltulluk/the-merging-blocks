@@ -76,8 +76,30 @@ namespace MergingBlocks.Core.Model
 
         public void Clear(Cell cell) => Set(cell, Jelly.Empty);
 
-        // Can the player drop a jelly here? Any empty cell on the board.
+        // Is this cell free? Low-level: the player does not pick a cell but a column, see TryGetDropCell.
         public bool CanPlace(Cell cell) => IsEmptyCell(cell);
+
+        // Where a jelly dropped into this column lands: the lowest free cell. The board is always at
+        // rest between moves, so that is the cell right on top of the column's stack.
+        public bool TryGetDropCell(int column, out Cell cell)
+        {
+            if (column >= 0 && column < Columns)
+            {
+                for (int y = 0; y < Rows; y++)
+                {
+                    if (_cells[y * Columns + column].IsEmpty)
+                    {
+                        cell = new Cell(column, y);
+                        return true;
+                    }
+                }
+            }
+
+            cell = default;
+            return false;
+        }
+
+        public bool CanDrop(int column) => TryGetDropCell(column, out _);
 
         public void Place(Cell cell, Jelly jelly)
         {

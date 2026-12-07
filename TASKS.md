@@ -35,13 +35,15 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 3: Core mechanics (resolver)
 
-- [ ] Color blast: after a placement, matching colors on touching edges of neighbouring jellies blast
-- [ ] Color expand: remaining colors in a jelly grow to fill blasted quarters (pick and document a priority rule)
-- [ ] Gravity: fully cleared jellies are removed and the jellies above fall
-- [ ] Chain reaction: loop blast, expand, gravity until the board is stable
-- [ ] Resolver returns a list of steps (blast, expand, fall) so the view can animate them in order
-- [ ] Count blasts and destroyed jellies per move (needed by the jelly generator)
-- [ ] Tests for each rule and for multi-step chains
+- [x] Drop by column: the jelly lands on the lowest free cell of the column
+
+- [x] Color blast: after a placement, matching colors on touching edges of neighbouring jellies blast
+- [x] Color expand: remaining colors in a jelly grow to fill blasted quarters (pick and document a priority rule)
+- [x] Gravity: fully cleared jellies are removed and the jellies above fall
+- [x] Chain reaction: loop blast, expand, gravity until the board is stable
+- [x] Resolver returns a list of steps (blast, expand, fall) so the view can animate them in order
+- [x] Count blasts and destroyed jellies per move (needed by the jelly generator)
+- [x] Tests for each rule and for multi-step chains
 
 ## Phase 4: Jelly generation (the three slots)
 
@@ -59,7 +61,7 @@ Phases are in build order: each one needs the ones before it.
 - [ ] Jelly colors in a ScriptableObject palette
 - [ ] Three tray slots at the bottom of the screen
 - [ ] Drag and drop with the Input System: pick up, follow the finger, drop on a cell
-- [ ] Ghost-cell preview while dragging, invalid drop returns the jelly to its slot
+- [ ] Ghost-cell preview while dragging: highlight the landing cell of the column under the finger; a full column or a drop off the board returns the jelly to its slot
 - [ ] Play the resolver's steps in order with DOTween (blast, expand, fall)
 - [ ] Block input while a move is resolving
 - [ ] Camera / board fit for any grid size and screen ratio
@@ -83,5 +85,5 @@ Phases are in build order: each one needs the ones before it.
 
 - [ ] Profile on device: no per-frame allocations during play, pooled jelly and particle objects
 - [ ] Tune the `LevelList` difficulty ramp
-- [ ] README: rules chosen (expand priority, blast adjacency), architecture, how to generate levels
+- [ ] README: architecture, how to generate levels
 - [ ] Final pass on tests and code cleanup

@@ -153,26 +153,13 @@ namespace MergingBlocks.Tests.EditMode
             foreach (Cell cell in cells)
             {
                 Jelly jelly = board.Get(cell);
-                Assert.IsTrue(jelly.IsValid, $"{cell} {jelly}\n{where}");
-
                 for (int i = 0; i < Quarters.Count; i++)
                 {
                     Assert.That(jelly[(Quarter)i].Index, Is.InRange(1, level.Colors), where);
                 }
-
-                // Resting: the cell below is the floor or another jelly.
-                Assert.IsTrue(cell.Y == 0 || board.HasJelly(cell.Step(Direction.Down)), $"{cell} floats\n{where}");
-
-                // Nothing waiting to blast.
-                foreach (Direction side in Directions.All)
-                {
-                    Cell next = cell.Step(side);
-                    if (board.HasJelly(next))
-                    {
-                        Assert.IsFalse(jelly.MatchesAcross(side, board.Get(next)), $"{cell} matches {next}\n{where}");
-                    }
-                }
             }
+
+            BoardAssert.AtRest(board, where);
         }
     }
 }
