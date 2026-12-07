@@ -15,12 +15,12 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 1: Board model (Core, no Unity)
 
-- [ ] `JellyColor` and a `Jelly` type: a 2x2 sub-grid of color quarters
-- [ ] Valid jelly shapes: pieces of 1x1, 1x2 / 2x1 and 2x2, with a check that rejects anything else
-- [ ] `Board`: columns x rows of cells, each empty or holding one jelly
-- [ ] Board queries: neighbours, empty cells, can-place, is-full, is-empty
-- [ ] Clone a board cheaply (the jelly generator simulates moves on copies)
-- [ ] EditMode tests for all of the above
+- [x] `JellyColor` and a `Jelly` type: a 2x2 sub-grid of color quarters
+- [x] Valid jelly shapes: pieces of 1x1, 1x2 / 2x1 and 2x2, with a check that rejects anything else
+- [x] `Board`: columns x rows of cells, each empty or holding one jelly
+- [x] Board queries: neighbours, empty cells, can-place, is-full, is-empty
+- [x] Clone a board cheaply (the jelly generator simulates moves on copies)
+- [x] EditMode tests for all of the above
 
 ## Phase 2: Level generation and save/load
 
