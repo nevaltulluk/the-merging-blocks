@@ -79,7 +79,7 @@ namespace MergingBlocks.Game.Play
             _board.Build(board, new BoardLayout(board.Columns, board.Rows, boardArea, MaxCellSize), _skin);
             _tray.Build(trayArea, _board, _skin);
             _tray.Show(_session.Tray);
-            _screen.ShowState(_session.State);
+            _screen.Show(_session.State, _session.Moves);
         }
 
         // Can the jelly in this slot go into this column right now?
@@ -103,7 +103,7 @@ namespace MergingBlocks.Game.Play
                 _tray.Show(_session.Tray);
             }
 
-            _screen.ShowState(_session.State);
+            _screen.Show(_session.State, _session.Moves);
         }
     }
 }
