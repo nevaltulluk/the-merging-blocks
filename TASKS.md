@@ -47,13 +47,13 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 4: Jelly generation (the three slots)
 
-- [ ] Simulate placing a candidate jelly in every empty cell, using the resolver on a board copy
-- [ ] Left slot: 4-color jelly with the fewest blasts (chains included)
-- [ ] Middle slot: jelly that destroys the most jellies / clears the most space (chains included)
-- [ ] Right slot: 2-color jelly with the most blasts (chains included)
-- [ ] Candidate search that stays fast on the largest grids (measure it, cap or prune if needed)
-- [ ] New set of three only once all three are placed
-- [ ] Tests for each slot's guarantee
+- [x] Simulate placing a candidate jelly in every empty cell, using the resolver on a board copy
+- [x] Left slot: 4-color jelly with the fewest blasts (chains included)
+- [x] Middle slot: jelly that destroys the most jellies / clears the most space (chains included)
+- [x] Right slot: 2-color jelly with the most blasts (chains included)
+- [x] Candidate search that stays fast on the largest grids (about 42 ms per offer on 10x12 with 8 colors in the editor; moves with no match at the landing cell skip the simulation)
+- [x] New set of three only once all three are placed
+- [x] Tests for each slot's guarantee
 
 ## Phase 5: Game scene
 
@@ -64,6 +64,7 @@ Phases are in build order: each one needs the ones before it.
 - [ ] Ghost-cell preview while dragging: highlight the landing cell of the column under the finger; a full column or a drop off the board returns the jelly to its slot
 - [ ] Play the resolver's steps in order with DOTween (blast, expand, fall)
 - [ ] Block input while a move is resolving
+- [ ] Make the next offer of three while the last move animates (or on a worker thread), so it never stalls a frame
 - [ ] Camera / board fit for any grid size and screen ratio
 
 ## Phase 6: End conditions and flow

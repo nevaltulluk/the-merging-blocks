@@ -61,6 +61,11 @@ The requirements leave a few things open. This is how they are settled here:
 - **Chains:** each step is blast, then expand, then gravity; jellies that expanded or fell are
   checked again, until nothing blasts.
 - **Starting boards:** jellies rest on the bottom of each column and no touching colors match.
+- **Slot jellies:** every valid jelly is tried in every open column on a copy of the board, chains
+  included. Left: the 4-color jelly whose best column blasts the least, so wherever it goes it
+  cannot do more. Middle: the jelly whose best column clears the most jellies. Right: the 2-color
+  jelly whose best column blasts the most. Levels with fewer than 4 colors use as many as they have
+  for the left slot. Equal candidates are picked at random from the level's seed.
 
 ## Libraries
 
