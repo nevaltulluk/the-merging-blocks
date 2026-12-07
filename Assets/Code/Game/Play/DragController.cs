@@ -76,7 +76,7 @@ namespace MergingBlocks.Game.Play
             _slot = slot;
             _view = _tray.Lift(slot);
             _view.ResizeTo(_game.Layout.CellSize, GrowSeconds);
-            _view.transform.DOPunchScale(Vector3.one * 0.08f, GrowSeconds * 1.5f, 6, 0.5f);
+            _view.transform.DOPunchScale(Vector3.one * 0.08f, GrowSeconds * 1.5f, 6, 0.5f).SetLink(_view.gameObject);
             Move(world);
         }
 
