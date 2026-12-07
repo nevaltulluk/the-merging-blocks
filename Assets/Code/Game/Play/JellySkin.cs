@@ -93,6 +93,28 @@ namespace MergingBlocks.Game.Play
         public float FallSecondsPerCell => _fallSecondsPerCell;
         public float TrayPopSeconds => _trayPopSeconds;
 
+#if UNITY_EDITOR
+        // Swapped-in art is drawn 9-sliced, so a sprite without borders stretches its rounded corners.
+        // Point that out as soon as the sprite is assigned, rather than when the board looks wrong.
+        private void OnValidate()
+        {
+            WarnIfNotSliced(_roundedSquare, nameof(_roundedSquare));
+            WarnIfNotSliced(_jellyBody, nameof(_jellyBody));
+            WarnIfNotSliced(_jellyShine, nameof(_jellyShine));
+            WarnIfNotSliced(_shadow, nameof(_shadow));
+            WarnIfNotSliced(_cellInset, nameof(_cellInset));
+        }
+
+        private void WarnIfNotSliced(Sprite sprite, string field)
+        {
+            if (sprite != null && sprite.border == Vector4.zero)
+            {
+                Debug.LogWarning($"[{nameof(JellySkin)}] {field}: {sprite.name} has no 9-slice borders, so its " +
+                                 "corners will stretch. Set them in the Sprite Editor.", this);
+            }
+        }
+#endif
+
         public Color ColorOf(JellyColor color)
         {
             if (color.IsNone || _colors == null || _colors.Length == 0)

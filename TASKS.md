@@ -69,10 +69,10 @@ Phases are in build order: each one needs the ones before it.
 
 ## Phase 6: End conditions and flow
 
-- [ ] Win: board is empty
-- [ ] Lose: board is full and nothing can be placed
-- [ ] Win and lose screens, next level / retry, progress saved
-- [ ] Menu to game to result and back, covered by the PlayMode test
+- [x] Win: board is empty
+- [x] Lose: board is full and nothing can be placed
+- [x] Win and lose screens, next level / retry, progress saved
+- [x] Menu to game to result and back, covered by the PlayMode test
 
 ## Phase 7: Game feel
 

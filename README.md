@@ -126,18 +126,33 @@ what only that scene needs, parented to the root automatically.
 
 ### Look
 
-`Assets/Data/JellySkin.asset` holds the jelly colors, board colors, shape padding and animation
-timings. The art in `Assets/Art/Placeholder/` is generated placeholder art that fakes a 3D look
-with flat sprites:
+All the art is swappable without touching code. There are two ways to replace a picture:
 
-- `JellyBody`: a grayscale rounded square with a baked bevel (lighter top, darker bottom lip),
-  tinted per color.
-- `JellyShine`: a white gloss band and hot spot drawn untinted over each piece.
-- `SoftShadow`: a blurred shadow a little below each jelly.
-- `CellInset`: cells and tray slots with an inner shadow under the top edge, so they look sunk in.
+1. **Same file name.** Overwrite the PNG in place (same name, same folder). Unity keeps the file's
+   ID, so everything that uses it picks up the new picture. Keep the import settings, or set the
+   9-slice borders again in the Sprite Editor if the new picture's corners are a different size.
+2. **New file.** Import it as a Sprite and drag it into the slot that uses it (listed below).
 
-All of them are 9-sliced, so one sprite fits every piece shape. Swapping in real art means
-replacing these sprites in the skin.
+**Board and jellies**: slots on `Assets/Data/JellySkin.asset`, which also holds the colors, the
+padding, the shadow and the animation timings. The placeholders in `Assets/Art/Placeholder/` are
+generated and fake a 3D look with flat sprites:
+
+| Slot | Placeholder | What it should be |
+|------|-------------|-------------------|
+| Jelly Body | `JellyBody.png` | White or grey rounded square with a baked bevel. It is tinted per color, so white means "the full color". 9-sliced. |
+| Jelly Shine | `JellyShine.png` | White gloss on a transparent background, drawn untinted over each piece. 9-sliced. Leave empty for no gloss. |
+| Shadow | `SoftShadow.png` | Soft blurred shape, 9-sliced. Set **Shadow Margin Pixels** to the transparent margin around the shape. Leave empty for no shadow. |
+| Cell Inset | `CellInset.png` | White or grey cell with an inner shadow, tinted with the cell color. Also used for the tray slots. 9-sliced. |
+| Rounded Square | `RoundedSquare.png` | Plain white rounded square, used for the landing highlight. 9-sliced. |
+
+Pieces come in three shapes (quarter, half, full), so the sprites are drawn 9-sliced to fit all of
+them. The skin warns in the console when a sprite has no slice borders.
+
+**Result screen**: slots on the **ResultPanel** object in `GameScene` (Win Banner, Lose Banner,
+Win Mascot, Lose Mascot). They use the art in `Assets/Art/AIGenerated/`.
+
+**Buttons, banners and menus**: plain UI Images in the scenes, using `Assets/Art/AIGenerated/`.
+Overwriting those files is the quickest swap.
 
 ### Save data
 
