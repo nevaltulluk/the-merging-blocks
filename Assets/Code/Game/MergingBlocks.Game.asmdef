@@ -7,7 +7,8 @@
         "VContainer",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
