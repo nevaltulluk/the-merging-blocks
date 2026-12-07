@@ -1,4 +1,5 @@
 using DG.Tweening;
+using MergingBlocks.Game.Feel;
 using MergingBlocks.Services.Files;
 using MergingBlocks.Services.Levels;
 using MergingBlocks.Services.Progress;
@@ -40,6 +41,7 @@ namespace MergingBlocks.Game.Scopes
             builder.Register<LevelStore>(Lifetime.Singleton)
                 .WithParameter("folder", StoragePaths.GetWritablePath(StoragePaths.LevelsFolderName));
             builder.Register<SceneLoader>(Lifetime.Singleton);
+            builder.RegisterEntryPoint<SettingsApplier>();
         }
     }
 }

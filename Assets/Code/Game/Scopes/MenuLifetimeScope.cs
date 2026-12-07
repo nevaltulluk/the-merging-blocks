@@ -1,4 +1,5 @@
 using MergingBlocks.Game.Menu;
+using MergingBlocks.Game.UI;
 using VContainer;
 using VContainer.Unity;
 
@@ -10,6 +11,7 @@ namespace MergingBlocks.Game.Scopes
         {
             builder.RegisterComponentInHierarchy<MainMenuView>();
             builder.RegisterComponentInHierarchy<LevelPathView>();
+            builder.RegisterComponentInHierarchy<SettingsView>();
         }
     }
 }

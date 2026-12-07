@@ -7,8 +7,16 @@ namespace MergingBlocks.Game.Feel
     // haptics need a native plugin, which can replace this one method.
     public static class Haptics
     {
+        // The player's setting; SettingsApplier keeps it in step with the save file.
+        public static bool Enabled { get; set; } = true;
+
         public static void Pulse()
         {
+            if (!Enabled)
+            {
+                return;
+            }
+
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             Handheld.Vibrate();
 #endif

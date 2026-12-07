@@ -1,3 +1,4 @@
+using System;
 using MergingBlocks.Services.Files;
 using UnityEngine;
 
@@ -38,6 +39,36 @@ namespace MergingBlocks.Services.Progress
         }
 
         public void AdvanceLevel() => SetCurrentLevel(CurrentLevel + 1);
+
+        public event Action SettingsChanged;
+
+        public bool SoundOn => !_data.SoundOff;
+
+        public bool HapticsOn => !_data.HapticsOff;
+
+        public void SetSoundOn(bool on)
+        {
+            if (SoundOn == on)
+            {
+                return;
+            }
+
+            _data.SoundOff = !on;
+            Save();
+            SettingsChanged?.Invoke();
+        }
+
+        public void SetHapticsOn(bool on)
+        {
+            if (HapticsOn == on)
+            {
+                return;
+            }
+
+            _data.HapticsOff = !on;
+            Save();
+            SettingsChanged?.Invoke();
+        }
 
         public bool Save() => _files.TryWrite(FileType.Json, _path, _data);
     }
