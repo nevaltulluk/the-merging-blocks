@@ -1,0 +1,87 @@
+# Tasks
+
+Built from the requirements in [README.md](README.md). Tick a box when the task is merged.
+Phases are in build order: each one needs the ones before it.
+
+## Done
+
+- [x] Unity 6.3 project, URP 2D, Input System
+- [x] VContainer scopes (root, boot, menu, game) and boot flow
+- [x] Signal bus, JSON save/load, player progress, scene loading
+- [x] Menu with level path, placeholder level screen
+- [x] `LevelParams` (seed, colors, columns, rows, fill rate) and the `LevelList` asset
+- [x] Editor scene menu and time-scale slider
+- [x] EditMode and PlayMode test setup
+
+## Phase 1: Board model (Core, no Unity)
+
+- [ ] `JellyColor` and a `Jelly` type: a 2x2 sub-grid of color quarters
+- [ ] Valid jelly shapes: pieces of 1x1, 1x2 / 2x1 and 2x2, with a check that rejects anything else
+- [ ] `Board`: columns x rows of cells, each empty or holding one jelly
+- [ ] Board queries: neighbours, empty cells, can-place, is-full, is-empty
+- [ ] Clone a board cheaply (the jelly generator simulates moves on copies)
+- [ ] EditMode tests for all of the above
+
+## Phase 2: Level generation and save/load
+
+- [ ] Seeded random wrapper in Core (deterministic, no `UnityEngine.Random`)
+- [ ] `LevelGenerator`: params to starting board, filling `GridFillRate` of the cells
+- [ ] Generated boards start stable: no blasts waiting to happen, jellies resting on the bottom (gravity)
+- [ ] Only use `Colors` different colors
+- [ ] Level JSON format (params plus board) and save through `FileManager`
+- [ ] Load a saved level and play it
+- [ ] Editor tool: set params, preview, generate, save to JSON
+- [ ] Tests: same seed gives the same board, fill rate is respected, save then load round-trips
+
+## Phase 3: Core mechanics (resolver)
+
+- [ ] Color blast: after a placement, matching colors on touching edges of neighbouring jellies blast
+- [ ] Color expand: remaining colors in a jelly grow to fill blasted quarters (pick and document a priority rule)
+- [ ] Gravity: fully cleared jellies are removed and the jellies above fall
+- [ ] Chain reaction: loop blast, expand, gravity until the board is stable
+- [ ] Resolver returns a list of steps (blast, expand, fall) so the view can animate them in order
+- [ ] Count blasts and destroyed jellies per move (needed by the jelly generator)
+- [ ] Tests for each rule and for multi-step chains
+
+## Phase 4: Jelly generation (the three slots)
+
+- [ ] Simulate placing a candidate jelly in every empty cell, using the resolver on a board copy
+- [ ] Left slot: 4-color jelly with the fewest blasts (chains included)
+- [ ] Middle slot: jelly that destroys the most jellies / clears the most space (chains included)
+- [ ] Right slot: 2-color jelly with the most blasts (chains included)
+- [ ] Candidate search that stays fast on the largest grids (measure it, cap or prune if needed)
+- [ ] New set of three only once all three are placed
+- [ ] Tests for each slot's guarantee
+
+## Phase 5: Game scene
+
+- [ ] Board view: cell background, jelly prefab drawing its 2x2 pieces
+- [ ] Jelly colors in a ScriptableObject palette
+- [ ] Three tray slots at the bottom of the screen
+- [ ] Drag and drop with the Input System: pick up, follow the finger, drop on a cell
+- [ ] Ghost-cell preview while dragging, invalid drop returns the jelly to its slot
+- [ ] Play the resolver's steps in order with DOTween (blast, expand, fall)
+- [ ] Block input while a move is resolving
+- [ ] Camera / board fit for any grid size and screen ratio
+
+## Phase 6: End conditions and flow
+
+- [ ] Win: board is empty
+- [ ] Lose: board is full and nothing can be placed
+- [ ] Win and lose screens, next level / retry, progress saved
+- [ ] Menu to game to result and back, covered by the PlayMode test
+
+## Phase 7: Game feel
+
+- [ ] Squash and stretch on pick-up, drop and landing
+- [ ] Blast particles and a short pop per color
+- [ ] Combo feedback that grows with chain length
+- [ ] Sound effects and haptics on mobile
+- [ ] Small camera shake on big chains
+
+## Phase 8: Polish and wrap-up
+
+- [ ] Profile on device: no per-frame allocations during play, pooled jelly and particle objects
+- [ ] Tune the `LevelList` difficulty ramp
+- [ ] README: rules chosen (expand priority, blast adjacency), architecture, how to generate levels
+- [ ] Final pass on tests and code cleanup
