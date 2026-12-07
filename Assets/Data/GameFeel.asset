@@ -38,7 +38,7 @@ MonoBehaviour:
   - {r: 1, g: 0.75, b: 0.35, a: 1}
   - {r: 1, g: 0.5, b: 0.55, a: 1}
   - {r: 0.85, g: 0.55, b: 1, a: 1}
-  _comboOutline: {r: 0.25, g: 0.12, b: 0.05, a: 1}
+  _comboOutline: {r: 0.1, g: 0.09, b: 0.17, a: 1}
   _comboSize: 10
   _comboSizeStep: 1.5
   _comboSeconds: 0.9

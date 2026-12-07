@@ -27,7 +27,7 @@ namespace MergingBlocks.Game.UI
         [SerializeField] private TMP_Text _version;
 
         [Header("Look")]
-        [SerializeField] private Color _onColor = new Color(0.36f, 0.75f, 0.42f);
+        [SerializeField] private Color _onColor = new Color(0.38f, 0.82f, 0.16f);
         [SerializeField] private Color _offColor = new Color(0.62f, 0.6f, 0.58f);
         [SerializeField] private float _openSeconds = 0.3f;
 

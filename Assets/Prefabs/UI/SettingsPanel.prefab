@@ -781,7 +781,7 @@ MonoBehaviour:
   _hapticsBackground: {fileID: 2633590448480619214}
   _hapticsState: {fileID: 7296439187293052187}
   _version: {fileID: 479353672647211750}
-  _onColor: {r: 0.36, g: 0.75, b: 0.42, a: 1}
+  _onColor: {r: 0.38, g: 0.82, b: 0.16, a: 1}
   _offColor: {r: 0.62, g: 0.6, b: 0.58, a: 1}
   _openSeconds: 0.3
 --- !u!1 &4033312073357446769
