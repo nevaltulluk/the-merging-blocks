@@ -104,6 +104,27 @@ namespace MergingBlocks.Tests.PlayMode
             Assert.IsTrue(_game.Session.Tray.HasJelly(slot), "The jelly should still be in its slot.");
         }
 
+        // With the settings panel open, a press lands on the panel, not on the tray under it.
+        [UnityTest]
+        public IEnumerator WithSettingsOpen_PressingTheTray_DoesNotPickUp()
+        {
+            MergingBlocks.Game.UI.SettingsView settings =
+                UnityEngine.Object.FindAnyObjectByType<GameLifetimeScope>().Container.Resolve<MergingBlocks.Game.UI.SettingsView>();
+            settings.Open();
+            yield return null;
+
+            yield return Press(_tray.SlotPosition(JellyTray.LeftSlot));
+            Assert.IsFalse(_drag.IsDragging, "The tray is under the settings panel.");
+
+            yield return Set(_tray.SlotPosition(JellyTray.LeftSlot), false);
+            settings.Close();
+            yield return null;
+
+            yield return Press(_tray.SlotPosition(JellyTray.LeftSlot));
+            Assert.IsTrue(_drag.IsDragging, "Closed again, the tray works.");
+            yield return Set(_tray.SlotPosition(JellyTray.LeftSlot), false);
+        }
+
         [UnityTest]
         public IEnumerator HoldingOverTheBoard_DoesNotAllocate()
         {

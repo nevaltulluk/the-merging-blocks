@@ -99,7 +99,7 @@ saves the level and opens it in the game scene.
 | Scene | What it is |
 | --- | --- |
 | `BootScene` | Loading bar, then hands over to the menu. |
-| `MenuScene` | Title, level path, play button. |
+| `MenuScene` | Title, level path, play button, settings. |
 | `GameScene` | A level: drag jellies from the tray into the board's columns. |
 
 ## Stack
@@ -216,12 +216,25 @@ how pop pitch changes per color and per chain link, the combo words and colors, 
 shakes and how hard, and whether phones buzz. Any clip left empty is skipped. The placeholder clips
 in `Assets/Audio/Placeholder/` are synthesized. Squash and stretch amounts are on the jelly skin.
 
+**Settings panel** (placeholder UI): `Assets/Prefabs/UI/SettingsPanel.prefab`, opened by
+`SettingsButton.prefab`. Both are in the menu and the game scene, so restyling the prefabs restyles
+both. `SettingsView` only needs its fields: the open, close and toggle buttons, the toggle
+backgrounds and their On/Off labels, and the version text. Tapping the dimmed background also closes
+the panel.
+
 **Buttons, banners and menus**: plain UI Images in the scenes, using `Assets/Art/AIGenerated/`.
 Overwriting those files is the quickest swap.
 
+### Settings
+
+Sound and haptics are saved in the same file as progress (`SoundOff`, `HapticsOff`, stored as "off"
+so older saves keep both on) and applied app-wide by `SettingsApplier`: sound through
+`AudioListener.volume`, haptics through `Haptics.Enabled`. While any panel is open, a press on it never
+reaches the board: `DragController` ignores presses that land on UI.
+
 ### Save data
 
-Progress is written as JSON to `Application.persistentDataPath`. In the editor it goes to
+Progress and settings are written as JSON to `Application.persistentDataPath`. In the editor it goes to
 `UserData/` at the project root (git-ignored) so it is easy to inspect or delete.
 
 ## Tests
@@ -238,7 +251,9 @@ Progress is written as JSON to `Application.persistentDataPath`. In the editor i
   - `AppFlowTests`: boot, menu, a level played to its end, the result screen and its buttons, retry.
   - `GameSceneTests`: real moves with their animations and the tray refill.
   - `DragInputTests`: a virtual mouse through the Input System picks up, drops and puts back
-    jellies, and holding a jelly allocates nothing.
+    jellies, a press on the open settings panel never reaches the tray, and holding a jelly
+    allocates nothing.
+  - `SettingsTests`: settings opened from the menu, both toggles flipped, saved and applied.
 
 From the command line:
 

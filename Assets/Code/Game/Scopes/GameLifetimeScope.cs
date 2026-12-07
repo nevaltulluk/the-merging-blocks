@@ -1,6 +1,7 @@
 using MergingBlocks.Game.Feel;
 using MergingBlocks.Game.Level;
 using MergingBlocks.Game.Play;
+using MergingBlocks.Game.UI;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -33,6 +34,7 @@ namespace MergingBlocks.Game.Scopes
             builder.RegisterComponentInHierarchy<LevelScreenView>();
             builder.RegisterComponentInHierarchy<BoardView>();
             builder.RegisterComponentInHierarchy<TrayView>();
+            builder.RegisterComponentInHierarchy<SettingsView>();
 
             builder.RegisterEntryPoint<GamePresenter>().AsSelf();
             builder.RegisterEntryPoint<DragController>().AsSelf();

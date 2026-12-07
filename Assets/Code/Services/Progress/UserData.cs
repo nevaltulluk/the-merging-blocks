@@ -9,6 +9,11 @@ namespace MergingBlocks.Services.Progress
     {
         public int CurrentLevel;
 
-        public override string ToString() => $"CurrentLevel: {CurrentLevel}";
+        // Stored as "off" so that a save written before settings existed, where a missing bool reads
+        // as false, keeps sound and haptics on.
+        public bool SoundOff;
+        public bool HapticsOff;
+
+        public override string ToString() => $"CurrentLevel: {CurrentLevel}, SoundOff: {SoundOff}, HapticsOff: {HapticsOff}";
     }
 }
