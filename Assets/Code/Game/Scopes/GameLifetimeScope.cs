@@ -35,7 +35,7 @@ namespace MergingBlocks.Game.Scopes
             builder.RegisterComponentInHierarchy<TrayView>();
 
             builder.RegisterEntryPoint<GamePresenter>().AsSelf();
-            builder.RegisterEntryPoint<DragController>();
+            builder.RegisterEntryPoint<DragController>().AsSelf();
         }
     }
 }

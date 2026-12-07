@@ -22,6 +22,60 @@ namespace MergingBlocks.Tests.EditMode
             }
         }
 
+        // The game scene makes the next set on a worker thread from a copy of the board; that must
+        // give exactly the jellies the immediate refill would, move for move.
+        [Test]
+        public void DeferredRefill_MatchesTheImmediateOne()
+        {
+            LevelParams level = new LevelParams(11, 4, 5, 6, 0.4f);
+            GameSession now = new GameSession(LevelGenerator.Generate(level), 4, 11);
+            GameSession later = new GameSession(LevelGenerator.Generate(level), 4, 11, refillOnPlay: false);
+
+            for (int move = 0; move < 12 && now.State == GameState.Playing; move++)
+            {
+                int slot = FirstFilledSlot(now);
+                int column = now.Tray.Get(slot).BestColumn;
+                for (int c = 0; !now.CanPlay(slot, column) && c < now.Board.Columns; c++)
+                {
+                    column = c;
+                }
+
+                Assert.IsTrue(later.CanPlay(slot, column), $"Move {move}");
+
+                now.Play(slot, column);
+                later.Play(slot, column);
+                Assert.AreEqual(now.TrayRefilled, later.NeedsRefill, $"Move {move}");
+                if (later.NeedsRefill)
+                {
+                    Assert.IsFalse(later.CanPlay(JellyTray.LeftSlot, column), "Nothing plays before the refill");
+                    later.Refill(later.CreateOffer(later.Board.Clone()));
+                }
+
+                Assert.IsTrue(now.Board.ContentEquals(later.Board), $"Move {move}");
+                for (int s = 0; s < JellyTray.SlotCount; s++)
+                {
+                    Assert.AreEqual(now.Tray.HasJelly(s), later.Tray.HasJelly(s));
+                    if (now.Tray.HasJelly(s))
+                    {
+                        Assert.AreEqual(now.Tray.Get(s).Jelly, later.Tray.Get(s).Jelly, $"Move {move}, slot {s}");
+                    }
+                }
+            }
+        }
+
+        private static int FirstFilledSlot(GameSession session)
+        {
+            for (int slot = JellyTray.SlotCount - 1; slot >= 0; slot--)
+            {
+                if (session.Tray.HasJelly(slot))
+                {
+                    return slot;
+                }
+            }
+
+            return -1;
+        }
+
         [Test]
         public void TrayRefills_AfterTheThirdMoveOnly()
         {

@@ -18,9 +18,11 @@ namespace MergingBlocks.Core.Rules
     public sealed class GameSession
     {
         private readonly MoveResolver _resolver = new MoveResolver();
+        private readonly bool _refillOnPlay;
 
-        public GameSession(Board board, int colors, int seed)
+        public GameSession(Board board, int colors, int seed, bool refillOnPlay = true)
         {
+            _refillOnPlay = refillOnPlay;
             Board = board ?? throw new ArgumentNullException(nameof(board));
 
             // Its own stream, so the offers do not shift if the level generator's use of the seed does.
@@ -40,6 +42,11 @@ namespace MergingBlocks.Core.Rules
 
         // True when the last move used up the tray and a new set of three was made.
         public bool TrayRefilled { get; private set; }
+
+        // With refillOnPlay off, true when the last move used up the tray and the game goes on: the
+        // caller makes the next set with CreateOffer (anywhere, e.g. on a worker thread, from a copy
+        // of the board) and hands it back with Refill. Nothing can be played until then.
+        public bool NeedsRefill { get; private set; }
 
         public bool CanPlay(int slot, int column)
         {
@@ -61,13 +68,39 @@ namespace MergingBlocks.Core.Rules
             Moves++;
 
             UpdateState();
-            TrayRefilled = State == GameState.Playing && Tray.IsEmpty;
+            bool empty = State == GameState.Playing && Tray.IsEmpty;
+            TrayRefilled = empty && _refillOnPlay;
+            NeedsRefill = empty && !_refillOnPlay;
             if (TrayRefilled)
             {
                 Tray.Refill(Board);
             }
 
             return stats;
+        }
+
+        // Works out the next set of three for `board` (a copy of Board taken after the move). Safe to
+        // call off the main thread while NeedsRefill is set, since no move can touch the tray then.
+        public SlotOffer CreateOffer(Board board)
+        {
+            if (!NeedsRefill)
+            {
+                throw new InvalidOperationException("The tray does not need a new set.");
+            }
+
+            return Tray.CreateOffer(board);
+        }
+
+        public void Refill(SlotOffer offer)
+        {
+            if (!NeedsRefill)
+            {
+                throw new InvalidOperationException("The tray does not need a new set.");
+            }
+
+            Tray.Fill(offer);
+            NeedsRefill = false;
+            TrayRefilled = true;
         }
 
         private void UpdateState()

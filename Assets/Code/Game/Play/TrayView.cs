@@ -64,6 +64,9 @@ namespace MergingBlocks.Game.Play
         }
 
         // The slot holding a jelly under this world point, or -1.
+        // Where the jelly in this slot rests.
+        public Vector3 SlotPosition(int slot) => _anchors[slot];
+
         public int SlotAt(Vector2 world)
         {
             int best = -1;
