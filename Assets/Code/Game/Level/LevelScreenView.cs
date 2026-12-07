@@ -1,4 +1,5 @@
 using MergingBlocks.Core.Levels;
+using MergingBlocks.Core.Model;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
 using TMPro;
@@ -8,8 +9,8 @@ using VContainer;
 
 namespace MergingBlocks.Game.Level
 {
-    // Placeholder for the round until the board exists: shows which level was loaded and with what
-    // params, and lets the menu -> level -> menu loop (and progress saving) be exercised end to end.
+    // Placeholder for the round until the board view exists: builds the level's board, shows what was
+    // loaded, and lets the menu -> level -> menu loop (and progress saving) be exercised end to end.
     public sealed class LevelScreenView : MonoBehaviour
     {
         [SerializeField] private TMP_Text _title;
@@ -29,11 +30,17 @@ namespace MergingBlocks.Game.Level
 
         private void Start()
         {
-            LevelParams level = _scenes.SelectedLevel;
+            LevelData data = _scenes.CreateSelectedLevel();
+            LevelParams level = data.Params;
+            int jellies = data.TryCreateBoard(out Board board, out string error) ? board.JellyCount : 0;
+            if (error != null)
+            {
+                Debug.LogError($"[{nameof(LevelScreenView)}] {data.Name}: {error}");
+            }
 
-            _title.text = $"Level {_scenes.SelectedLevelNumber}";
+            _title.text = data.Name;
             _details.text = $"{level.GridColumns} x {level.GridRows} grid\n{level.Colors} colours\n" +
-                            $"{level.GridFillRate * 100f:0}% filled\nseed {level.Seed}";
+                            $"{jellies} jellies ({level.GridFillRate * 100f:0}% filled)\nseed {level.Seed}";
 
             _backButton.onClick.AddListener(_scenes.LoadMenu);
             _winButton.onClick.AddListener(OnWin);
@@ -47,8 +54,9 @@ namespace MergingBlocks.Game.Level
 
         private void OnWin()
         {
-            // Only clearing the level the player is on moves progress; replaying an old one does not.
-            if (_scenes.SelectedLevelNumber == _progress.CurrentLevel)
+            // Only clearing the level the player is on moves progress; replaying an old one or playing
+            // a saved file does not.
+            if (!_scenes.IsPlayingSavedLevel && _scenes.SelectedLevelNumber == _progress.CurrentLevel)
             {
                 _progress.AdvanceLevel();
             }
