@@ -33,20 +33,20 @@ namespace MergingBlocks.Game.Play
         [Tooltip("Color index 1 is the first entry.")]
         [SerializeField] private Color[] _colors =
         {
-            new Color(0.93f, 0.33f, 0.36f), // red
-            new Color(0.29f, 0.56f, 0.95f), // blue
-            new Color(0.36f, 0.80f, 0.45f), // green
-            new Color(0.98f, 0.80f, 0.27f), // yellow
-            new Color(0.66f, 0.42f, 0.90f), // purple
-            new Color(0.98f, 0.56f, 0.24f), // orange
-            new Color(0.30f, 0.82f, 0.84f), // teal
-            new Color(0.95f, 0.50f, 0.78f)  // pink
+            new Color(1.00f, 0.29f, 0.18f), // red
+            new Color(0.17f, 0.55f, 0.98f), // blue
+            new Color(0.42f, 0.95f, 0.11f), // green
+            new Color(0.99f, 0.87f, 0.15f), // yellow
+            new Color(0.64f, 0.30f, 0.98f), // purple
+            new Color(1.00f, 0.56f, 0.10f), // orange
+            new Color(0.10f, 0.86f, 0.93f), // cyan
+            new Color(1.00f, 0.36f, 0.72f)  // pink
         };
 
-        [SerializeField] private Color _boardColor = new Color(0.16f, 0.15f, 0.24f);
-        [SerializeField] private Color _cellColor = new Color(0.23f, 0.22f, 0.33f);
+        [SerializeField] private Color _boardColor = new Color(0.22f, 0.21f, 0.31f);
+        [SerializeField] private Color _cellColor = new Color(0.16f, 0.15f, 0.22f);
         [SerializeField] private Color _highlightColor = new Color(1f, 1f, 1f, 0.35f);
-        [SerializeField] private Color _jellyBaseColor = new Color(1f, 1f, 1f, 0.9f);
+        [SerializeField] private Color _jellyBaseColor = new Color(0.07f, 0.06f, 0.11f, 0.6f);
         [SerializeField, Range(0f, 1f)] private float _ghostAlpha = 0.45f;
         [SerializeField] private Color _shadowColor = new Color(0f, 0f, 0f, 0.4f);
         [SerializeField, Range(0f, 1f)] private float _shineAlpha = 1f;

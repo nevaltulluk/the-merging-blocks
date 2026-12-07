@@ -43,7 +43,7 @@ namespace MergingBlocks.Game.Feel
             new Color(1f, 0.5f, 0.55f),
             new Color(0.85f, 0.55f, 1f)
         };
-        [SerializeField] private Color _comboOutline = new Color(0.25f, 0.12f, 0.05f);
+        [SerializeField] private Color _comboOutline = new Color(0.10f, 0.09f, 0.17f);
         [Tooltip("Font size for the first combo; each further link adds Combo Size Step.")]
         [SerializeField] private float _comboSize = 10f;
         [SerializeField] private float _comboSizeStep = 1.5f;
