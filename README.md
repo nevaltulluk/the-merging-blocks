@@ -228,11 +228,16 @@ is. Each mock is drawn at the exact size it appears on screen (in pixels at the 
 resolution) and shows its file name and size in its corners. To replace one, save your art over the
 file **at the same pixel size**; it then fits exactly. The images are not stretched or
 aspect-fitted, so art with a lot of transparent padding will look small: crop it to the content.
+The two full-screen backgrounds are the exception: they cover screens taller or wider than 9:16
+by cropping the edges, never by stretching, so keep anything important away from the edges.
 
 | File | Size | Used for |
 |------|------|----------|
+| `SplashBackground.png` | 1080x1920 | Boot (splash): full-screen background |
 | `LoadingBarFrame.png` | 900x90 | Boot: the loading bar's frame |
 | `LoadingBarFill.png` | 880x70 | Boot: the bar's fill (tinted blue, filled left to right) |
+| `MenuBackground.png` | 1080x1920 | Menu: full-screen background |
+| `LevelPathPanel.png` | 640x940 | Menu: the panel behind the level path |
 | `PlayButton.png` | 640x200 | Menu: the big play button |
 | `LevelNode.png` | 200x200 | Menu: each level on the path (faded for levels ahead) |
 | `SettingsButton.png` | 220x110 | Menu and game header: opens settings |
