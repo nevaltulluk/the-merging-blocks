@@ -85,6 +85,7 @@ namespace MergingBlocks.Editor
             _params.GridColumns = EditorGUILayout.IntSlider("Columns", _params.GridColumns, LevelParams.MinGridSize, 10);
             _params.GridRows = EditorGUILayout.IntSlider("Rows", _params.GridRows, LevelParams.MinGridSize, 12);
             _params.GridFillRate = EditorGUILayout.Slider("Fill Rate", _params.GridFillRate, 0f, 1f);
+            _params.HiddenRate = EditorGUILayout.Slider("Hidden Rate", _params.HiddenRate, 0f, 1f);
             _name = EditorGUILayout.TextField("Name", _name);
         }
 

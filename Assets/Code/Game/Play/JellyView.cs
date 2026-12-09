@@ -1,6 +1,7 @@
 using System;
 using DG.Tweening;
 using MergingBlocks.Core.Model;
+using TMPro;
 using UnityEngine;
 
 namespace MergingBlocks.Game.Play
@@ -12,6 +13,8 @@ namespace MergingBlocks.Game.Play
     // The tween methods update the view's idea of the jelly as soon as they are called, not when the
     // tween plays. A move's animation is built in order up front, so each call sees the state the
     // previous ones left.
+    //
+    // A hidden jelly draws every piece in one grey with a question mark until Reveal shows its colors.
     public sealed class JellyView : MonoBehaviour
     {
         private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
@@ -21,6 +24,7 @@ namespace MergingBlocks.Game.Play
         private const int BaseOrder = 1;
         private const int PieceOrder = 2;
         private const int ShineOrder = 3;
+        private const int MarkOrder = 5;
 
         [SerializeField] private SpriteRenderer _base;
         [SerializeField] private SpriteRenderer[] _pieces = new SpriteRenderer[Quarters.Count];
@@ -28,12 +32,17 @@ namespace MergingBlocks.Game.Play
         private readonly JellyColor[] _pieceColors = new JellyColor[Quarters.Count];
         private SpriteRenderer[] _shines;
         private SpriteRenderer _shadow;
+        private TextMeshPro _mark;
         private JellySkin _skin;
         private float _size;
         private float _alpha = 1f;
 
+        // 0 while revealed, 1 while hidden; in between while revealing.
+        private float _hiddenAmount;
+
         public Jelly Jelly { get; private set; }
         public float Size => _size;
+        public bool IsHidden => _hiddenAmount > 0f;
 
         public void Init(JellySkin skin)
         {
@@ -58,6 +67,28 @@ namespace MergingBlocks.Game.Play
             }
         }
 
+        // Made on first use: most jellies are never hidden.
+        private TextMeshPro Mark()
+        {
+            if (_mark != null)
+            {
+                return _mark;
+            }
+
+            GameObject child = new GameObject("Hidden Mark");
+            child.transform.SetParent(transform, false);
+            _mark = child.AddComponent<TextMeshPro>();
+            if (_skin.HiddenMarkFont != null)
+            {
+                _mark.font = _skin.HiddenMarkFont;
+            }
+
+            _mark.text = "?";
+            _mark.alignment = TextAlignmentOptions.Center;
+            _mark.textWrappingMode = TextWrappingModes.NoWrap;
+            _mark.sortingOrder = _base.sortingOrder - BaseOrder + MarkOrder;
+            return _mark;
+        }
 
         private static SpriteRenderer CreateRenderer(string name, Transform parent, Sprite sprite)
         {
@@ -78,6 +109,7 @@ namespace MergingBlocks.Game.Play
             _base.transform.localScale = Vector3.one;
             Jelly = jelly;
             _size = size;
+            _hiddenAmount = 0f;
 
             Span<Piece> pieces = stackalloc Piece[Quarters.Count];
             int count = jelly.CopyPieces(pieces);
@@ -112,8 +144,38 @@ namespace MergingBlocks.Game.Play
                 _pieces[i].sortingOrder = order + PieceOrder;
                 _shines[i].sortingOrder = order + ShineOrder;
             }
+
+            if (_mark != null)
+            {
+                _mark.sortingOrder = order + MarkOrder;
+            }
         }
 
+        // Shows the shape but not the colors.
+        public void SetHidden(bool hidden)
+        {
+            _hiddenAmount = hidden ? 1f : 0f;
+            Layout();
+        }
+
+        // The grey washes into the real colors and the question mark pops away.
+        public Tween Reveal()
+        {
+            if (!IsHidden)
+            {
+                return DOTween.Sequence();
+            }
+
+            float seconds = _skin.RevealSeconds;
+            return DOTween.Sequence()
+                .Append(DOTween.To(() => _hiddenAmount, value =>
+                {
+                    _hiddenAmount = value;
+                    Layout();
+                }, 0f, seconds).SetEase(Ease.OutQuad))
+                .Join(transform.DOPunchScale(Vector3.one * 0.15f, seconds * 1.5f, 6, 0.5f))
+                .SetTarget(this);
+        }
 
         // For the ghost preview on the board.
         public void SetAlpha(float alpha)
@@ -209,6 +271,7 @@ namespace MergingBlocks.Game.Play
             _shadow.size = new Vector2(inner + margin * 2f, inner + margin * 2f);
             _shadow.transform.localPosition = new Vector3(0f, -_size * _skin.ShadowDrop, 0f);
             _shadow.color = WithAlpha(_skin.ShadowColor);
+            LayoutMark(inner);
 
             Span<Piece> pieces = stackalloc Piece[Quarters.Count];
             int count = Jelly.CopyPieces(pieces);
@@ -221,12 +284,36 @@ namespace MergingBlocks.Game.Play
                 }
 
                 SpriteRenderer renderer = _pieces[index];
-                renderer.color = WithAlpha(_skin.ColorOf(pieces[p].Color));
+                Color color = Color.Lerp(_skin.ColorOf(pieces[p].Color), _skin.HiddenColor, _hiddenAmount);
+                renderer.color = WithAlpha(color);
                 PieceRect(pieces[p].Quarters, out Vector2 center, out Vector2 size);
                 renderer.transform.localPosition = center;
                 _shines[index].color = WithAlpha(new Color(1f, 1f, 1f, _skin.ShineAlpha));
                 SetPieceSize(index, size);
             }
+        }
+
+        private void LayoutMark(float inner)
+        {
+            if (_hiddenAmount <= 0f)
+            {
+                if (_mark != null)
+                {
+                    _mark.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            TextMeshPro mark = Mark();
+            mark.gameObject.SetActive(true);
+            mark.rectTransform.sizeDelta = new Vector2(inner, inner);
+
+            // TextMesh Pro's world text is about a tenth of a unit tall per point of font size.
+            mark.fontSize = inner * _skin.HiddenMarkSize * 10f;
+            Color color = _skin.HiddenMarkColor;
+            color.a *= _hiddenAmount;
+            mark.color = WithAlpha(color);
         }
 
         private void SetPieceSize(int index, Vector2 size)

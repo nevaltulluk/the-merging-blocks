@@ -17,11 +17,14 @@ namespace MergingBlocks.Core.Rules
         private readonly SeededRandom _random;
         private readonly SlotJelly[] _slots = new SlotJelly[SlotCount];
         private readonly bool[] _filled = new bool[SlotCount];
+        private readonly float _hiddenRate;
 
-        public JellyTray(SlotJellyGenerator generator, SeededRandom random)
+        // hiddenRate: the chance that each jelly of a new set is hidden until it is dropped.
+        public JellyTray(SlotJellyGenerator generator, SeededRandom random, float hiddenRate = 0f)
         {
             _generator = generator;
             _random = random;
+            _hiddenRate = hiddenRate;
         }
 
         public bool IsEmpty => !_filled[0] && !_filled[1] && !_filled[2];
@@ -44,7 +47,7 @@ namespace MergingBlocks.Core.Rules
         // The expensive half of a refill: works out the next three for this board. Touches only the
         // board, the generator and the tray's random stream, so it may run on another thread while
         // nothing else uses them.
-        public SlotOffer CreateOffer(Board board) => _generator.Generate(board, _random);
+        public SlotOffer CreateOffer(Board board) => Hide(_generator.Generate(board, _random));
 
         // An offer for Replace: made for this board, but with a different jelly in every filled slot
         // whenever the level's colors allow one.
@@ -54,7 +57,22 @@ namespace MergingBlocks.Core.Rules
                 _filled[LeftSlot] ? _slots[LeftSlot] : default,
                 _filled[MiddleSlot] ? _slots[MiddleSlot] : default,
                 _filled[RightSlot] ? _slots[RightSlot] : default);
-            return _generator.Generate(board, _random, current);
+            return Hide(_generator.Generate(board, _random, current));
+        }
+
+        // Rolls which jellies of an offer are hidden. Draws nothing from the random stream on levels
+        // without hidden jellies, so their offers stay exactly as they were.
+        private SlotOffer Hide(SlotOffer offer)
+        {
+            if (_hiddenRate <= 0f)
+            {
+                return offer;
+            }
+
+            return new SlotOffer(
+                offer.Left.WithHidden(_random.NextFloat() < _hiddenRate),
+                offer.Middle.WithHidden(_random.NextFloat() < _hiddenRate),
+                offer.Right.WithHidden(_random.NextFloat() < _hiddenRate));
         }
 
         // The cheap half: puts an offer made by CreateOffer into the empty tray.
