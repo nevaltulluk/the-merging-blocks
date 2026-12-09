@@ -198,7 +198,7 @@ namespace MergingBlocks.Core.Rules
             foreach (Direction side in Directions.All)
             {
                 Cell next = cell.Step(side);
-                if (board.HasJelly(next) && jelly.MatchesAcross(side, board.Get(next)))
+                if (board.IsLive(next) && jelly.MatchesAcross(side, board.Get(next)))
                 {
                     return true;
                 }

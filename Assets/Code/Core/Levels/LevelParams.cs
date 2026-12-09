@@ -3,7 +3,7 @@ using MergingBlocks.Core.Model;
 
 namespace MergingBlocks.Core.Levels
 {
-    // The five numbers a level is generated from. Same params, same board: the seed makes generation
+    // The numbers a level is generated from. Same params, same board: the seed makes generation
     // reproducible, which is what lets a level be authored, saved to JSON and replayed exactly.
     //
     // Public fields rather than properties because JsonUtility only serializes fields, and this type
@@ -21,20 +21,31 @@ namespace MergingBlocks.Core.Levels
         public int GridRows;
         public float GridFillRate;
 
+        // Starting jellies frozen in ice, and how many layers each one has (1..Board.MaxIce).
+        // 0 frozen jellies is a plain level; files saved before ice existed read as that.
+        public int FrozenJellies;
+        public int IceLayers;
+
         public LevelParams()
         {
         }
 
-        public LevelParams(int seed, int colors, int gridColumns, int gridRows, float gridFillRate)
+        public LevelParams(int seed, int colors, int gridColumns, int gridRows, float gridFillRate,
+            int frozenJellies = 0, int iceLayers = 1)
         {
             Seed = seed;
             Colors = colors;
             GridColumns = gridColumns;
             GridRows = gridRows;
             GridFillRate = gridFillRate;
+            FrozenJellies = frozenJellies;
+            IceLayers = iceLayers;
         }
 
         public int CellCount => GridColumns * GridRows;
+
+        // Layers per frozen jelly, reading an unset 0 as 1.
+        public int IceLayersOrDefault => IceLayers < 1 ? 1 : IceLayers;
 
         public bool IsValid()
         {
@@ -43,14 +54,20 @@ namespace MergingBlocks.Core.Levels
                    && GridColumns >= MinGridSize
                    && GridRows >= MinGridSize
                    && GridFillRate >= 0f
-                   && GridFillRate <= 1f;
+                   && GridFillRate <= 1f
+                   && FrozenJellies >= 0
+                   && FrozenJellies <= LevelGenerator.JellyCountFor(this)
+                   && IceLayers >= 0
+                   && IceLayers <= Board.MaxIce;
         }
 
-        public LevelParams Clone() => new LevelParams(Seed, Colors, GridColumns, GridRows, GridFillRate);
+        public LevelParams Clone() => new LevelParams(Seed, Colors, GridColumns, GridRows, GridFillRate,
+            FrozenJellies, IceLayers);
 
         public override string ToString()
         {
-            return $"Seed: {Seed}, Colors: {Colors}, Grid: {GridColumns}x{GridRows}, FillRate: {GridFillRate:0.##}";
+            return $"Seed: {Seed}, Colors: {Colors}, Grid: {GridColumns}x{GridRows}, FillRate: {GridFillRate:0.##}"
+                   + $", Frozen: {FrozenJellies}x{IceLayersOrDefault}";
         }
     }
 }

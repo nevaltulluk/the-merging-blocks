@@ -37,6 +37,21 @@ namespace MergingBlocks.Core.Rules
         public override string ToString() => $"{Cell} {Before} -> {After}";
     }
 
+    // A frozen jelly that lost a layer of ice; LayersLeft is 0 when it thawed.
+    public readonly struct IceCrack
+    {
+        public readonly Cell Cell;
+        public readonly int LayersLeft;
+
+        public IceCrack(Cell cell, int layersLeft)
+        {
+            Cell = cell;
+            LayersLeft = layersLeft;
+        }
+
+        public override string ToString() => $"{Cell} ice -> {LayersLeft}";
+    }
+
     // A jelly that fell down its column.
     public readonly struct JellyFall
     {
@@ -55,12 +70,14 @@ namespace MergingBlocks.Core.Rules
     }
 
     // One link of a chain reaction, in the order the view plays it: pieces blast, fully blasted
-    // jellies disappear and the rest expand, then everything above an empty cell falls.
+    // jellies disappear and the rest expand while ice next to them cracks, then everything above an
+    // empty cell falls.
     public sealed class ResolveRound
     {
         public readonly List<PieceBlast> Blasts = new List<PieceBlast>();
         public readonly List<Cell> Cleared = new List<Cell>();
         public readonly List<JellyExpand> Expands = new List<JellyExpand>();
+        public readonly List<IceCrack> Cracks = new List<IceCrack>();
         public readonly List<JellyFall> Falls = new List<JellyFall>();
 
         internal void Reset()
@@ -68,6 +85,7 @@ namespace MergingBlocks.Core.Rules
             Blasts.Clear();
             Cleared.Clear();
             Expands.Clear();
+            Cracks.Clear();
             Falls.Clear();
         }
     }
@@ -118,13 +136,17 @@ namespace MergingBlocks.Core.Rules
         // Chain length: 0 when nothing blasted, 1 for a plain blast, more for chain reactions.
         public readonly int Rounds;
 
-        public MoveStats(int blasts, int clearedJellies, int rounds)
+        // Layers of ice that cracked.
+        public readonly int Cracks;
+
+        public MoveStats(int blasts, int clearedJellies, int rounds, int cracks = 0)
         {
             Blasts = blasts;
             ClearedJellies = clearedJellies;
             Rounds = rounds;
+            Cracks = cracks;
         }
 
-        public override string ToString() => $"{Blasts} blasts, {ClearedJellies} cleared, {Rounds} rounds";
+        public override string ToString() => $"{Blasts} blasts, {ClearedJellies} cleared, {Rounds} rounds, {Cracks} cracks";
     }
 }

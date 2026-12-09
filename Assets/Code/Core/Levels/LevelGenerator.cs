@@ -11,6 +11,8 @@ namespace MergingBlocks.Core.Levels
     // - It is at rest: jellies are stacked from the bottom of each column, nothing floats.
     // - Nothing is waiting to blast: no two touching quarters of neighbouring jellies share a color.
     // - Only colors 1..Colors are used.
+    // - FrozenJellies of the jellies are frozen with IceLayers layers each. They are picked after the
+    //   board is filled, from the same random stream, so adding ice to a level keeps its jellies.
     //
     // Cells are filled bottom row first, left to right, so each new jelly only has to avoid its left
     // and lower neighbours. A depth-first search backs up when a cell has no fitting jelly, which with
@@ -48,6 +50,7 @@ namespace MergingBlocks.Core.Levels
                 Search search = new Search(board, catalog, cells, random);
                 if (search.Run())
                 {
+                    Freeze(board, cells, level, random);
                     return board;
                 }
 
@@ -58,6 +61,22 @@ namespace MergingBlocks.Core.Levels
             }
 
             throw new InvalidOperationException($"Could not generate a board for {level} in {MaxAttempts} attempts.");
+        }
+
+        private static void Freeze(Board board, List<Cell> cells, LevelParams level, SeededRandom random)
+        {
+            int count = Math.Min(level.FrozenJellies, cells.Count);
+            if (count <= 0)
+            {
+                return;
+            }
+
+            Cell[] pool = cells.ToArray();
+            random.Shuffle(pool, pool.Length);
+            for (int i = 0; i < count; i++)
+            {
+                board.SetIce(pool[i], level.IceLayersOrDefault);
+            }
         }
 
         public static int JellyCountFor(LevelParams level)
