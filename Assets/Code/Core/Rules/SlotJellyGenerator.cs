@@ -14,14 +14,20 @@ namespace MergingBlocks.Core.Rules
         public readonly int BestColumn;
         public readonly MoveStats Best;
 
-        public SlotJelly(Jelly jelly, int bestColumn, MoveStats best)
+        // The player sees only the jelly's shape, not its colors, until it is dropped.
+        public readonly bool Hidden;
+
+        public SlotJelly(Jelly jelly, int bestColumn, MoveStats best, bool hidden = false)
         {
             Jelly = jelly;
             BestColumn = bestColumn;
             Best = best;
+            Hidden = hidden;
         }
 
-        public override string ToString() => $"{Jelly} best in column {BestColumn}: {Best}";
+        public SlotJelly WithHidden(bool hidden) => new SlotJelly(Jelly, BestColumn, Best, hidden);
+
+        public override string ToString() => $"{(Hidden ? "hidden " : "")}{Jelly} best in column {BestColumn}: {Best}";
     }
 
     // The three jellies offered once the previous three are placed.

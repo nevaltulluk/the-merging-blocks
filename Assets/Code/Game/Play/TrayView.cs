@@ -53,7 +53,9 @@ namespace MergingBlocks.Game.Play
                     continue;
                 }
 
-                JellyView view = _board.Spawn(tray.Get(slot).Jelly, _jellySize);
+                SlotJelly jelly = tray.Get(slot);
+                JellyView view = _board.Spawn(jelly.Jelly, _jellySize);
+                view.SetHidden(jelly.Hidden);
                 view.SetSortingOrder(BoardView.JellyOrder);
                 view.transform.position = _anchors[slot];
                 view.transform.localScale = Vector3.zero;
