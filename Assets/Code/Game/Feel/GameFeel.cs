@@ -28,8 +28,13 @@ namespace MergingBlocks.Game.Feel
         [Header("Pop bursts")]
         [Tooltip("A white dot, tinted with the piece's color.")]
         [SerializeField] private Sprite _particle;
-        [SerializeField, Range(0, 24)] private int _burstCount = 9;
+        [SerializeField, Range(0, 24)] private int _burstCount = 16;
+        [Tooltip("How far the drops fly before drag stops them, in cells.")]
         [SerializeField, Range(0f, 2f)] private float _burstRadius = 0.75f;
+        [Tooltip("Pull down on the drops, in cells per second squared.")]
+        [SerializeField, Range(0f, 30f)] private float _burstGravity = 10f;
+        [Tooltip("How quickly air slows the drops; higher stops them sooner.")]
+        [SerializeField, Range(0.5f, 20f)] private float _burstDrag = 6f;
         [SerializeField, Range(0f, 1f)] private float _particleSize = 0.24f;
         [SerializeField] private float _burstSeconds = 0.4f;
 
@@ -74,6 +79,8 @@ namespace MergingBlocks.Game.Feel
         public Sprite Particle => _particle;
         public int BurstCount => _burstCount;
         public float BurstRadius => _burstRadius;
+        public float BurstGravity => _burstGravity;
+        public float BurstDrag => _burstDrag;
         public float ParticleSize => _particleSize;
         public float BurstSeconds => _burstSeconds;
 

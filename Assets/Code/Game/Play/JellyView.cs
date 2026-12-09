@@ -122,8 +122,10 @@ namespace MergingBlocks.Game.Play
             Layout();
         }
 
-        // The piece of this color swells, then pops away.
-        public Tween Blast(JellyColor color)
+        // The piece of this color reaches toward the pieces it matched (`toward`, in cells: one unit
+        // per matching side, zero when it has none), then pops away. Matched pieces on both sides of a
+        // seam stretch into each other, so the match reads as one shape merging before it bursts.
+        public Tween Blast(JellyColor color, Vector2 toward)
         {
             int index = IndexOf(color);
             if (index < 0)
@@ -134,9 +136,24 @@ namespace MergingBlocks.Game.Play
             _pieceColors[index] = JellyColor.None;
             Transform piece = _pieces[index].transform;
             float seconds = _skin.BlastSeconds;
+            float reach = _skin.MergeStretch;
+
+            // Longer along the pull, a little thinner across it, and shifted toward the seam.
+            Vector2 pull = Vector2.ClampMagnitude(toward, 1f);
+            Vector3 stretched = new Vector3(
+                1f + reach * Mathf.Abs(pull.x) - reach * 0.4f * Mathf.Abs(pull.y),
+                1f + reach * Mathf.Abs(pull.y) - reach * 0.4f * Mathf.Abs(pull.x),
+                1f);
+            if (pull == Vector2.zero)
+            {
+                stretched = Vector3.one * (1f + reach * 0.6f);
+            }
+
+            Vector3 shift = (Vector3)(pull * _size * reach * 0.5f);
             return DOTween.Sequence()
-                .Append(piece.DOScale(1.18f, seconds * 0.4f).SetEase(Ease.OutQuad))
-                .Append(piece.DOScale(0f, seconds * 0.6f).SetEase(Ease.InBack))
+                .Append(piece.DOScale(stretched, seconds * 0.45f).SetEase(Ease.InOutQuad))
+                .Join(piece.DOBlendableLocalMoveBy(shift, seconds * 0.45f).SetEase(Ease.InOutQuad))
+                .Append(piece.DOScale(0f, seconds * 0.55f).SetEase(Ease.InBack))
                 .SetTarget(this);
         }
 

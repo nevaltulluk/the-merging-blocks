@@ -27,6 +27,8 @@ namespace MergingBlocks.Game.Play
         private readonly List<SpriteRenderer> _cells = new List<SpriteRenderer>();
         private JellyView[] _views;
         private JellyView _ghost;
+        private SpriteRenderer _landingRing;
+        private SpriteRenderer _beam;
         private JellySkin _skin;
 
         public BoardLayout Layout { get; private set; }
@@ -80,6 +82,16 @@ namespace MergingBlocks.Game.Play
             _highlight.sortingOrder = HighlightOrder;
             _highlight.gameObject.SetActive(false);
 
+            _landingRing = CreateGuide("Landing Ring", GuideSprites.Ring(layout.CellSize * skin.LandingRingWidth));
+            _landingRing.drawMode = SpriteDrawMode.Sliced;
+            _landingRing.size = new Vector2(cellSize, cellSize);
+            _landingRing.color = skin.LandingRingColor;
+            _landingRing.sortingOrder = GhostOrder + 5;
+
+            _beam = CreateGuide("Drop Beam", GuideSprites.Beam);
+            _beam.color = skin.BeamColor;
+            _beam.sortingOrder = HighlightOrder;
+
             _ghost = Spawn(Jelly.Empty, layout.CellSize);
             _ghost.name = "Ghost";
             _ghost.SetSortingOrder(GhostOrder);
@@ -101,12 +113,46 @@ namespace MergingBlocks.Game.Play
             }
 
             _ghost.transform.position = center;
+            _landingRing.transform.position = center;
+            _landingRing.gameObject.SetActive(true);
+            _beam.gameObject.SetActive(false);
+        }
+
+        // A fading beam from a dragged jelly's bottom edge (`fromY`) down to the landing cell, so the
+        // column it will fall down is plain. Call after ShowLanding.
+        public void ShowBeam(Cell cell, float fromY)
+        {
+            Vector3 center = Layout.CellCenter(cell);
+            float bottom = center.y + Layout.CellSize * 0.5f;
+            float height = fromY - bottom;
+            if (height <= 0f)
+            {
+                _beam.gameObject.SetActive(false);
+                return;
+            }
+
+            float width = Layout.CellSize * _skin.BeamWidth;
+            _beam.transform.position = new Vector3(center.x, fromY, 0f);
+            _beam.transform.localScale = new Vector3(width * GuideSprites.BeamPixelsPerUnit, height, 1f);
+            _beam.gameObject.SetActive(true);
         }
 
         public void HideLanding()
         {
             _highlight.gameObject.SetActive(false);
             _ghost.gameObject.SetActive(false);
+            _landingRing.gameObject.SetActive(false);
+            _beam.gameObject.SetActive(false);
+        }
+
+        private SpriteRenderer CreateGuide(string name, Sprite sprite)
+        {
+            GameObject guide = new GameObject(name);
+            guide.transform.SetParent(transform, false);
+            guide.SetActive(false);
+            SpriteRenderer renderer = guide.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            return renderer;
         }
 
         public JellyView Spawn(Jelly jelly, float size)
@@ -170,6 +216,7 @@ namespace MergingBlocks.Game.Play
             foreach (PieceBlast blast in round.Blasts)
             {
                 JellyView view = ViewAt(blast.Cell);
+                Vector2 toward = MatchDirection(round, blast);
                 if (effects != null && view.TryGetPiece(blast.Color, out Transform piece))
                 {
                     Color color = _skin.ColorOf(blast.Color);
@@ -178,7 +225,7 @@ namespace MergingBlocks.Game.Play
                         () => effects.Blasted(piece.position, color, colorIndex, index));
                 }
 
-                sequence.Insert(start, view.Blast(blast.Color));
+                sequence.Insert(start, view.Blast(blast.Color, toward));
             }
 
             float afterBlast = start + _skin.BlastSeconds;
@@ -220,6 +267,43 @@ namespace MergingBlocks.Game.Play
             }
 
             return end;
+        }
+
+        // Which way a blasting piece reaches: one unit toward each neighbour whose piece of the same
+        // color blasts in this round and touches it across their shared edge.
+        private static Vector2 MatchDirection(ResolveRound round, PieceBlast blast)
+        {
+            Vector2 toward = Vector2.zero;
+            foreach (Direction side in Directions.All)
+            {
+                Cell next = blast.Cell.Step(side);
+                foreach (PieceBlast other in round.Blasts)
+                {
+                    if (other.Cell != next || other.Color != blast.Color || !Touches(blast.Quarters, other.Quarters, side))
+                    {
+                        continue;
+                    }
+
+                    toward += new Vector2(next.X - blast.Cell.X, next.Y - blast.Cell.Y);
+                    break;
+                }
+            }
+
+            return toward;
+        }
+
+        private static bool Touches(QuarterMask mine, QuarterMask theirs, Direction side)
+        {
+            for (int i = 0; i < Quarters.Count; i++)
+            {
+                Quarter quarter = (Quarter)i;
+                if (mine.Contains(quarter) && Quarters.Edge(side).Contains(quarter) && theirs.Contains(quarter.Across(side)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private JellyView ViewAt(Cell cell) => _views[Index(cell)];
