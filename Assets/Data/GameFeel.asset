@@ -23,7 +23,7 @@ MonoBehaviour:
   _popPitchPerColor: 0.07
   _pitchPerChain: 0.1
   _particle: {fileID: 21300000, guid: d48a3197c2adb458ca24d50d64ca840f, type: 3}
-  _burstCount: 9
+  _burstCount: 16
   _burstRadius: 0.75
   _particleSize: 0.24
   _burstSeconds: 0.4
