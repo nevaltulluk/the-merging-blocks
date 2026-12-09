@@ -14,6 +14,14 @@ namespace MergingBlocks.Services.Progress
         public bool SoundOff;
         public bool HapticsOff;
 
-        public override string ToString() => $"CurrentLevel: {CurrentLevel}, SoundOff: {SoundOff}, HapticsOff: {HapticsOff}";
+        // Powerups held. A save from before powerups reads both as 0 with StarterPowerupsGiven false,
+        // and the store then hands out the starter ones once.
+        public int HintCount;
+        public int FreshTrayCount;
+        public bool StarterPowerupsGiven;
+
+        public override string ToString() =>
+            $"CurrentLevel: {CurrentLevel}, SoundOff: {SoundOff}, HapticsOff: {HapticsOff}, " +
+            $"Hints: {HintCount}, FreshTrays: {FreshTrayCount}";
     }
 }

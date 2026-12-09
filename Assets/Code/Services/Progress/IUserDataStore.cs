@@ -1,4 +1,5 @@
 using System;
+using MergingBlocks.Services.Powerups;
 
 namespace MergingBlocks.Services.Progress
 {
@@ -21,6 +22,17 @@ namespace MergingBlocks.Services.Progress
         void SetSoundOn(bool on);
 
         void SetHapticsOn(bool on);
+
+        // Raised after a powerup count changes (and has been saved).
+        event Action PowerupsChanged;
+
+        int GetPowerupCount(Powerup powerup);
+
+        // Takes one away and saves. False, changing nothing, when there are none.
+        bool TrySpendPowerup(Powerup powerup);
+
+        // Adds up to `amount`, stopping at PowerupRewards.MaxCount, and saves. Returns how many were added.
+        int AddPowerup(Powerup powerup, int amount = 1);
 
         bool Save();
     }

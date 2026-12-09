@@ -1,5 +1,6 @@
 using System;
 using MergingBlocks.Services.Files;
+using MergingBlocks.Services.Powerups;
 using UnityEngine;
 
 namespace MergingBlocks.Services.Progress
@@ -22,6 +23,15 @@ namespace MergingBlocks.Services.Progress
             if (!_files.TryLoad(FileType.Json, _path, out _data) || _data == null)
             {
                 _data = new UserData();
+            }
+
+            // Kept in memory until the next save: until then nothing has been spent, so handing them
+            // out again after a restart changes nothing.
+            if (!_data.StarterPowerupsGiven)
+            {
+                _data.StarterPowerupsGiven = true;
+                _data.HintCount = Mathf.Max(_data.HintCount, PowerupRewards.StarterCount);
+                _data.FreshTrayCount = Mathf.Max(_data.FreshTrayCount, PowerupRewards.StarterCount);
             }
         }
 
@@ -68,6 +78,60 @@ namespace MergingBlocks.Services.Progress
             _data.HapticsOff = !on;
             Save();
             SettingsChanged?.Invoke();
+        }
+
+        public event Action PowerupsChanged;
+
+        public int GetPowerupCount(Powerup powerup)
+        {
+            return powerup switch
+            {
+                Powerup.Hint => _data.HintCount,
+                Powerup.FreshTray => _data.FreshTrayCount,
+                _ => throw new ArgumentOutOfRangeException(nameof(powerup), powerup, null)
+            };
+        }
+
+        public bool TrySpendPowerup(Powerup powerup)
+        {
+            int count = GetPowerupCount(powerup);
+            if (count <= 0)
+            {
+                return false;
+            }
+
+            SetPowerupCount(powerup, count - 1);
+            return true;
+        }
+
+        public int AddPowerup(Powerup powerup, int amount = 1)
+        {
+            int count = GetPowerupCount(powerup);
+            int added = Mathf.Clamp(PowerupRewards.MaxCount - count, 0, Mathf.Max(0, amount));
+            if (added > 0)
+            {
+                SetPowerupCount(powerup, count + added);
+            }
+
+            return added;
+        }
+
+        private void SetPowerupCount(Powerup powerup, int count)
+        {
+            switch (powerup)
+            {
+                case Powerup.Hint:
+                    _data.HintCount = count;
+                    break;
+                case Powerup.FreshTray:
+                    _data.FreshTrayCount = count;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(powerup), powerup, null);
+            }
+
+            Save();
+            PowerupsChanged?.Invoke();
         }
 
         public bool Save() => _files.TryWrite(FileType.Json, _path, _data);

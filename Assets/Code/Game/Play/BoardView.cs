@@ -39,8 +39,8 @@ namespace MergingBlocks.Game.Play
             Layout = layout;
             _views = new JellyView[board.CellCount];
 
-            float padding = layout.CellSize * 0.18f;
-            _background.sprite = skin.JellyBody;
+            float padding = layout.CellSize * skin.BoardPadding;
+            _background.sprite = skin.BoardFrame;
             _background.drawMode = SpriteDrawMode.Sliced;
             _background.color = skin.BoardColor;
             _background.size = layout.Bounds.size + Vector2.one * padding * 2f;

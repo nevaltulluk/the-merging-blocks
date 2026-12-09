@@ -27,7 +27,7 @@ MonoBehaviour:
   _burstRadius: 0.75
   _particleSize: 0.24
   _burstSeconds: 0.4
-  _comboFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  _comboFont: {fileID: 11400000, guid: 95f68c075a6504fb5974227684c95a8e, type: 2}
   _comboWords:
   - Nice!
   - Great!

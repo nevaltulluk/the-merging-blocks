@@ -21,6 +21,10 @@ namespace MergingBlocks.Game.Level
         [SerializeField] private TMP_Text _primaryLabel;
         [SerializeField] private Button _menuButton;
 
+        // Optional: the line naming the powerups a first win earned. Without it the reward is added to
+        // the message instead.
+        [SerializeField] private TMP_Text _reward;
+
         [Header("Art")]
         [SerializeField] private Sprite _winBanner;
         [SerializeField] private Sprite _loseBanner;
@@ -31,6 +35,7 @@ namespace MergingBlocks.Game.Level
         [SerializeField] private float _delaySeconds = 0.35f;
         [SerializeField] private float _fadeSeconds = 0.25f;
         [SerializeField] private float _popSeconds = 0.4f;
+        [SerializeField] private float _rewardPopSeconds = 0.35f;
 
         private Action _onPrimary;
         private Action _onMenu;
@@ -51,8 +56,26 @@ namespace MergingBlocks.Game.Level
 
         public void Hide() => gameObject.SetActive(false);
 
-        public void Show(bool won, string title, string message, string primaryLabel, Action onPrimary, Action onMenu)
+        public void SetReward(TMP_Text reward) => _reward = reward;
+
+        // `reward` names what the player earned ("+1 Hint"), or is empty for none.
+        public void Show(bool won, string title, string message, string primaryLabel, Action onPrimary, Action onMenu,
+            string reward = null)
         {
+            bool hasReward = !string.IsNullOrEmpty(reward);
+            if (hasReward && _reward == null)
+            {
+                message = $"{message}\n{reward}";
+            }
+
+            if (_reward != null)
+            {
+                _reward.text = hasReward ? reward : string.Empty;
+                _reward.gameObject.SetActive(hasReward);
+                _reward.transform.DOKill();
+                _reward.transform.localScale = Vector3.zero;
+            }
+
             _onPrimary = onPrimary;
             _onMenu = onMenu;
 
@@ -71,12 +94,18 @@ namespace MergingBlocks.Game.Level
             _group.alpha = 0f;
             _card.localScale = Vector3.one * 0.6f;
 
-            DOTween.Sequence()
+            Sequence show = DOTween.Sequence()
                 .AppendInterval(_delaySeconds)
                 .Append(_group.DOFade(1f, _fadeSeconds))
-                .Join(_card.DOScale(1f, _popSeconds).SetEase(Ease.OutBack))
-                .OnComplete(() => _group.interactable = true)
-                .SetLink(gameObject);
+                .Join(_card.DOScale(1f, _popSeconds).SetEase(Ease.OutBack));
+
+            // The reward pops in on its own beat, after the card has landed.
+            if (_reward != null && hasReward)
+            {
+                show.Append(_reward.transform.DOScale(1f, _rewardPopSeconds).SetEase(Ease.OutBack));
+            }
+
+            show.OnComplete(() => _group.interactable = true).SetLink(gameObject);
         }
     }
 }
