@@ -224,7 +224,6 @@ namespace MergingBlocks.Game.Feel
 
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.fontStyle = FontStyles.Bold;
             text.rectTransform.sizeDelta = new Vector2(12f, 4f);
             text.sortingOrder = ComboOrder;
             text.outlineWidth = 0.22f;

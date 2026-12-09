@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: MergingBlocks.Game::MergingBlocks.Game.Play.JellySkin
   _roundedSquare: {fileID: 21300000, guid: 134c9ff20b3ad466ca19e09575939f89, type: 3}
   _jellyBody: {fileID: 21300000, guid: 80100f7930cc47de878a77a39766e47e, type: 3}
+  _jellyMaterial: {fileID: 2100000, guid: 54f0a362f09a48cc99e047c6fb88bb44, type: 2}
   _jellyShine: {fileID: 21300000, guid: 821b231276a243fe9579ea448097f939, type: 3}
   _shadow: {fileID: 21300000, guid: 2a5bf871080a410d9c7d3d5e938ce88f, type: 3}
   _shadowMarginPixels: 32
   _cellInset: {fileID: 21300000, guid: 24d6e6c26ce7427f9206bd3336b34efc, type: 3}
+  _boardFrame: {fileID: 21300000, guid: b8c357cc8cff4d149f39c59acfbc6fa1, type: 3}
   _colors:
   - {r: 1, g: 0.29, b: 0.18, a: 1}
   - {r: 0.17, g: 0.55, b: 0.98, a: 1}
@@ -27,17 +29,18 @@ MonoBehaviour:
   - {r: 1, g: 0.56, b: 0.1, a: 1}
   - {r: 0.1, g: 0.86, b: 0.93, a: 1}
   - {r: 1, g: 0.36, b: 0.72, a: 1}
-  _boardColor: {r: 0.22, g: 0.21, b: 0.31, a: 1}
-  _cellColor: {r: 0.16, g: 0.15, b: 0.22, a: 1}
+  _boardColor: {r: 0, g: 0.2156863, b: 0.6117647, a: 1}
+  _cellColor: {r: 0.0352941, g: 0.1411765, b: 0.3294118, a: 1}
   _highlightColor: {r: 1, g: 1, b: 1, a: 0.35}
   _jellyBaseColor: {r: 0.07, g: 0.06, b: 0.11, a: 0.6}
   _ghostAlpha: 0.45
-  _shadowColor: {r: 0, g: 0, b: 0, a: 0.4}
-  _shineAlpha: 1
-  _cellPadding: 0.04
-  _jellyPadding: 0.05
-  _pieceGap: 0.05
-  _shadowDrop: 0.08
+  _shadowColor: {r: 0, g: 0, b: 0, a: 0.3}
+  _shineAlpha: 0.25
+  _cellPadding: 0.015
+  _jellyPadding: 0.018
+  _pieceGap: 0.018
+  _shadowDrop: 0.025
+  _boardPadding: 0.1
   _dropSeconds: 0.14
   _returnSeconds: 0.2
   _blastSeconds: 0.22

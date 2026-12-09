@@ -85,11 +85,19 @@ namespace MergingBlocks.Core.Rules
         // Colors in the left slot's jelly: 4, or fewer when the level has fewer colors.
         public int LeftColors { get; }
 
-        public SlotOffer Generate(Board board, SeededRandom random)
+        public SlotOffer Generate(Board board, SeededRandom random) => Generate(board, random, default);
+
+        // Same rules, but each slot skips the jelly `avoid` holds in that slot (the Fresh Tray powerup
+        // must not hand back what the player already has). A slot falls back to the jelly it avoids
+        // only when it has no other choice, e.g. a level with a single color.
+        public SlotOffer Generate(Board board, SeededRandom random, SlotOffer avoid)
         {
             Pick left = Pick.Lowest();
             Pick middle = Pick.Highest();
             Pick right = Pick.Highest();
+            SlotJelly avoidedLeft = default;
+            SlotJelly avoidedMiddle = default;
+            SlotJelly avoidedRight = default;
 
             foreach (Jelly jelly in _candidates)
             {
@@ -99,18 +107,45 @@ namespace MergingBlocks.Core.Rules
                 int colorCount = jelly.ColorCount;
                 if (colorCount == LeftColors)
                 {
-                    left.Offer(new SlotJelly(jelly, blastColumn, mostBlasts), mostBlasts.Blasts, mostBlasts.ClearedJellies, random);
+                    SlotJelly candidate = new SlotJelly(jelly, blastColumn, mostBlasts);
+                    if (jelly == avoid.Left.Jelly)
+                    {
+                        avoidedLeft = candidate;
+                    }
+                    else
+                    {
+                        left.Offer(candidate, mostBlasts.Blasts, mostBlasts.ClearedJellies, random);
+                    }
                 }
 
                 if (colorCount == RightColorCount)
                 {
-                    right.Offer(new SlotJelly(jelly, blastColumn, mostBlasts), mostBlasts.Blasts, mostBlasts.ClearedJellies, random);
+                    SlotJelly candidate = new SlotJelly(jelly, blastColumn, mostBlasts);
+                    if (jelly == avoid.Right.Jelly)
+                    {
+                        avoidedRight = candidate;
+                    }
+                    else
+                    {
+                        right.Offer(candidate, mostBlasts.Blasts, mostBlasts.ClearedJellies, random);
+                    }
                 }
 
-                middle.Offer(new SlotJelly(jelly, clearColumn, mostCleared), mostCleared.ClearedJellies, mostCleared.Blasts, random);
+                SlotJelly middleCandidate = new SlotJelly(jelly, clearColumn, mostCleared);
+                if (jelly == avoid.Middle.Jelly)
+                {
+                    avoidedMiddle = middleCandidate;
+                }
+                else
+                {
+                    middle.Offer(middleCandidate, mostCleared.ClearedJellies, mostCleared.Blasts, random);
+                }
             }
 
-            return new SlotOffer(left.Result, middle.Result, right.Result);
+            return new SlotOffer(
+                left.HasResult ? left.Result : avoidedLeft,
+                middle.HasResult ? middle.Result : avoidedMiddle,
+                right.HasResult ? right.Result : avoidedRight);
         }
 
         // What dropping this jelly does in its best column, measured two ways: by blasts (then
@@ -188,6 +223,8 @@ namespace MergingBlocks.Core.Rules
             private int _ties;
 
             public SlotJelly Result;
+
+            public bool HasResult => _any;
 
             public static Pick Lowest() => new Pick { _lowest = true };
             public static Pick Highest() => new Pick { _lowest = false };

@@ -46,6 +46,17 @@ namespace MergingBlocks.Core.Rules
         // nothing else uses them.
         public SlotOffer CreateOffer(Board board) => _generator.Generate(board, _random);
 
+        // An offer for Replace: made for this board, but with a different jelly in every filled slot
+        // whenever the level's colors allow one.
+        public SlotOffer CreateReplacement(Board board)
+        {
+            SlotOffer current = new SlotOffer(
+                _filled[LeftSlot] ? _slots[LeftSlot] : default,
+                _filled[MiddleSlot] ? _slots[MiddleSlot] : default,
+                _filled[RightSlot] ? _slots[RightSlot] : default);
+            return _generator.Generate(board, _random, current);
+        }
+
         // The cheap half: puts an offer made by CreateOffer into the empty tray.
         public void Fill(SlotOffer offer)
         {
@@ -58,6 +69,58 @@ namespace MergingBlocks.Core.Rules
             _slots[MiddleSlot] = offer.Middle;
             _slots[RightSlot] = offer.Right;
             _filled[LeftSlot] = _filled[MiddleSlot] = _filled[RightSlot] = true;
+        }
+
+        // Fresh Tray: swaps the jellies still in the tray for the offer's jellies in the same slots.
+        // Empty slots stay empty, so the player gets new jellies but not extra ones.
+        public void Replace(SlotOffer offer)
+        {
+            if (IsEmpty)
+            {
+                throw new InvalidOperationException("The tray is empty; there is nothing to replace.");
+            }
+
+            SlotJelly[] offered = { offer.Left, offer.Middle, offer.Right };
+            for (int slot = 0; slot < SlotCount; slot++)
+            {
+                if (_filled[slot])
+                {
+                    _slots[slot] = offered[slot];
+                }
+            }
+        }
+
+        // Hint: the jelly in the tray and the column that blast the most right now (then clear the
+        // most jellies). Ties go to the leftmost slot and column. False when no move blasts anything.
+        public bool TryFindBestMove(Board board, out int slot, out int column)
+        {
+            slot = -1;
+            column = -1;
+            MoveStats best = default;
+            for (int candidate = 0; candidate < SlotCount; candidate++)
+            {
+                if (!_filled[candidate])
+                {
+                    continue;
+                }
+
+                _generator.Evaluate(board, _slots[candidate].Jelly, out int blastColumn, out MoveStats mostBlasts,
+                    out _, out _);
+                if (blastColumn < 0 || mostBlasts.Blasts == 0)
+                {
+                    continue;
+                }
+
+                if (slot < 0 || mostBlasts.Blasts > best.Blasts
+                             || (mostBlasts.Blasts == best.Blasts && mostBlasts.ClearedJellies > best.ClearedJellies))
+                {
+                    slot = candidate;
+                    column = blastColumn;
+                    best = mostBlasts;
+                }
+            }
+
+            return slot >= 0;
         }
 
         // Takes a jelly out to be placed.

@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Text;
 using MergingBlocks.Core.Rules;
+using MergingBlocks.Services.Powerups;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
 using TMPro;
@@ -9,8 +12,8 @@ using VContainer;
 namespace MergingBlocks.Game.Level
 {
     // The UI over the board: level title, back button, move count, and the result panel when the level
-    // ends. Winning the level the player is on moves their progress forward (saved at once); replaying
-    // an earlier level or playing a saved level file does not.
+    // ends. Winning the level the player is on moves their progress forward and earns that level's
+    // powerups (saved at once); replaying an earlier level or playing a saved level file does neither.
     public sealed class LevelScreenView : MonoBehaviour
     {
         [SerializeField] private TMP_Text _title;
@@ -71,13 +74,40 @@ namespace MergingBlocks.Game.Level
             }
 
             int level = _scenes.SelectedLevelNumber;
+            string reward = null;
             if (level == _progress.CurrentLevel)
             {
                 _progress.AdvanceLevel();
+                reward = GrantRewards(level);
             }
 
             _result.Show(true, $"Level {level} cleared!", message, "Next level",
-                () => _scenes.LoadLevel(level + 1), _scenes.LoadMenu);
+                () => _scenes.LoadLevel(level + 1), _scenes.LoadMenu, reward);
+        }
+
+        // Adds the level's powerups and describes what was actually added ("+1 Hint  +1 Fresh Tray"),
+        // or returns null when the player was already at the cap for all of them.
+        private string GrantRewards(int level)
+        {
+            IReadOnlyList<Powerup> rewards = PowerupRewards.ForLevel(level);
+            StringBuilder text = new StringBuilder();
+            foreach (Powerup powerup in rewards)
+            {
+                int added = _progress.AddPowerup(powerup);
+                if (added == 0)
+                {
+                    continue;
+                }
+
+                if (text.Length > 0)
+                {
+                    text.Append("   ");
+                }
+
+                text.Append('+').Append(added).Append(' ').Append(PowerupRewards.DisplayName(powerup));
+            }
+
+            return text.Length > 0 ? text.ToString() : null;
         }
     }
 }

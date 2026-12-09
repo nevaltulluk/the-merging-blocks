@@ -6,6 +6,8 @@ using MergingBlocks.Core.Model;
 using MergingBlocks.Core.Rules;
 using MergingBlocks.Game.Feel;
 using MergingBlocks.Game.Level;
+using MergingBlocks.Services.Powerups;
+using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
 using UnityEngine;
 using VContainer.Unity;
@@ -32,6 +34,7 @@ namespace MergingBlocks.Game.Play
         private readonly Camera _camera;
         private readonly LevelScreenView _screen;
         private readonly FeelPlayer _feel;
+        private readonly IUserDataStore _progress;
         private readonly MoveRecord _record = new MoveRecord();
 
         private GameSession _session;
@@ -39,8 +42,9 @@ namespace MergingBlocks.Game.Play
         private Task<SlotOffer> _nextOffer;
 
         public GamePresenter(SceneLoader scenes, JellySkin skin, BoardView board, TrayView tray, Camera camera,
-            LevelScreenView screen, FeelPlayer feel)
+            LevelScreenView screen, FeelPlayer feel, IUserDataStore progress)
         {
+            _progress = progress;
             _feel = feel;
             _scenes = scenes;
             _skin = skin;
@@ -92,6 +96,49 @@ namespace MergingBlocks.Game.Play
         public bool CanDrop(int slot, int column) => AcceptsInput && _session.CanPlay(slot, column);
 
         public bool TryGetLanding(int column, out Cell cell) => _session.Board.TryGetDropCell(column, out cell);
+
+        // A powerup can be used between moves while the tray has jellies, if the player holds one.
+        public bool CanUse(Powerup powerup) =>
+            AcceptsInput && _session.CanChangeTray && _progress.GetPowerupCount(powerup) > 0;
+
+        // Uses the powerup and spends one. False, spending nothing, when it cannot be used now or would
+        // do nothing (a hint when no jelly in the tray can blast anything).
+        public bool TryUse(Powerup powerup)
+        {
+            if (!CanUse(powerup))
+            {
+                return false;
+            }
+
+            switch (powerup)
+            {
+                case Powerup.Hint:
+                    if (!_session.TryFindHint(out int slot, out int column)
+                        || !_session.Board.TryGetDropCell(column, out Cell cell))
+                    {
+                        return false;
+                    }
+
+                    _progress.TrySpendPowerup(powerup);
+
+                    // The landing preview stays until the player drags a jelly or drops one.
+                    _board.ShowLanding(cell, _session.Tray.Get(slot).Jelly);
+                    _tray.Nudge(slot);
+                    _feel.PickedUp();
+                    return true;
+
+                case Powerup.FreshTray:
+                    _progress.TrySpendPowerup(powerup);
+                    _session.ReplaceTray();
+                    _board.HideLanding();
+                    _tray.Replace(_session.Tray);
+                    _feel.PutBack();
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
 
         public void Drop(int slot, int column, JellyView view)
         {
