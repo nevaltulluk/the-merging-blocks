@@ -79,6 +79,34 @@ namespace MergingBlocks.Core.Rules
             return stats;
         }
 
+        // Powerups may change the tray only between moves, while the game is on and the tray has jellies.
+        public bool CanChangeTray => State == GameState.Playing && !NeedsRefill && !Tray.IsEmpty;
+
+        // Fresh Tray powerup: new jellies, made for the board as it is now, in the slots still filled.
+        public void ReplaceTray()
+        {
+            if (!CanChangeTray)
+            {
+                throw new InvalidOperationException($"Cannot replace the tray now ({State}).");
+            }
+
+            Tray.Replace(Tray.CreateReplacement(Board));
+        }
+
+        // Hint powerup: the tray jelly and column that blast the most right now. False when nothing
+        // in the tray can blast, so the hint is not spent on telling the player nothing.
+        public bool TryFindHint(out int slot, out int column)
+        {
+            if (!CanChangeTray)
+            {
+                slot = -1;
+                column = -1;
+                return false;
+            }
+
+            return Tray.TryFindBestMove(Board, out slot, out column);
+        }
+
         // Works out the next set of three for `board` (a copy of Board taken after the move). Safe to
         // call off the main thread while NeedsRefill is set, since no move can touch the tray then.
         public SlotOffer CreateOffer(Board board)

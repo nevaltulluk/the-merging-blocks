@@ -88,3 +88,12 @@ Phases are in build order: each one needs the ones before it.
 - [x] Tune the `LevelList` difficulty ramp
 - [x] README: architecture, how to generate levels
 - [x] Final pass on tests and code cleanup
+
+## Phase 9: Powerups
+
+- [x] Hint and Fresh Tray in `GameSession`, with tests
+- [x] Powerup counts in the save, starter powerups, cap of 9
+- [x] End-of-level rewards on a first win, shown on the result card
+- [x] Header buttons and the editor menu that adds them to GameScene
+- [ ] Run Add Powerup Buttons in the editor and check the layout on device
+- [ ] Real art for `HintButton.png` and `FreshTrayButton.png` (mock pills recoloured from the play button; prompts in ART_PROMPTS.md)

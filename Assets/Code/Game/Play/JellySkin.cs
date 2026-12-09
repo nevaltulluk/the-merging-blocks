@@ -18,6 +18,9 @@ namespace MergingBlocks.Game.Play
         [Tooltip("Grayscale 9-sliced body with a baked bevel. Tinted per color.")]
         [SerializeField] private Sprite _jellyBody;
 
+        [Tooltip("Optional shared material for the colored pieces; base, cells and shadows keep their own material.")]
+        [SerializeField] private Material _jellyMaterial;
+
         [Tooltip("White gloss with alpha, drawn untinted over each piece.")]
         [SerializeField] private Sprite _jellyShine;
 
@@ -29,6 +32,9 @@ namespace MergingBlocks.Game.Play
 
         [Tooltip("Grayscale 9-sliced cell with a baked inner shadow. Tinted with the cell color.")]
         [SerializeField] private Sprite _cellInset;
+
+        [Tooltip("Grayscale 9-sliced backplate with an opaque center. Tinted with the board color.")]
+        [SerializeField] private Sprite _boardFrame;
 
         [Tooltip("Color index 1 is the first entry.")]
         [SerializeField] private Color[] _colors =
@@ -48,14 +54,15 @@ namespace MergingBlocks.Game.Play
         [SerializeField] private Color _highlightColor = new Color(1f, 1f, 1f, 0.35f);
         [SerializeField] private Color _jellyBaseColor = new Color(0.07f, 0.06f, 0.11f, 0.6f);
         [SerializeField, Range(0f, 1f)] private float _ghostAlpha = 0.45f;
-        [SerializeField] private Color _shadowColor = new Color(0f, 0f, 0f, 0.4f);
-        [SerializeField, Range(0f, 1f)] private float _shineAlpha = 1f;
+        [SerializeField] private Color _shadowColor = new Color(0f, 0f, 0f, 0.3f);
+        [SerializeField, Range(0f, 1f)] private float _shineAlpha = 0.75f;
 
         [Header("Shape (fractions of a cell)")]
-        [SerializeField, Range(0f, 0.2f)] private float _cellPadding = 0.04f;
-        [SerializeField, Range(0f, 0.2f)] private float _jellyPadding = 0.05f;
-        [SerializeField, Range(0f, 0.2f)] private float _pieceGap = 0.05f;
-        [SerializeField, Range(0f, 0.3f)] private float _shadowDrop = 0.08f;
+        [SerializeField, Range(0f, 0.2f)] private float _cellPadding = 0.015f;
+        [SerializeField, Range(0f, 0.2f)] private float _jellyPadding = 0.018f;
+        [SerializeField, Range(0f, 0.2f)] private float _pieceGap = 0.018f;
+        [SerializeField, Range(0f, 0.3f)] private float _shadowDrop = 0.025f;
+        [SerializeField, Range(0f, 0.3f)] private float _boardPadding = 0.1f;
 
         [Header("Timing (seconds)")]
         [SerializeField] private float _dropSeconds = 0.14f;
@@ -75,9 +82,12 @@ namespace MergingBlocks.Game.Play
 
         public Sprite RoundedSquare => _roundedSquare;
         public Sprite JellyBody => _jellyBody != null ? _jellyBody : _roundedSquare;
+        public Material JellyMaterial => _jellyMaterial;
         public Sprite JellyShine => _jellyShine;
         public Sprite Shadow => _shadow;
         public Sprite CellInset => _cellInset != null ? _cellInset : _roundedSquare;
+        public Sprite BoardFrame => _boardFrame != null ? _boardFrame : JellyBody;
+        public float BoardPadding => _boardPadding;
         public Color ShadowColor => _shadowColor;
         public float ShineAlpha => _shineAlpha;
         public float ShadowDrop => _shadowDrop;
@@ -118,6 +128,7 @@ namespace MergingBlocks.Game.Play
             WarnIfNotSliced(_jellyShine, nameof(_jellyShine));
             WarnIfNotSliced(_shadow, nameof(_shadow));
             WarnIfNotSliced(_cellInset, nameof(_cellInset));
+            WarnIfNotSliced(_boardFrame, nameof(_boardFrame));
         }
 
         private void WarnIfNotSliced(Sprite sprite, string field)
