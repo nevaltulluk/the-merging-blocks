@@ -14,6 +14,9 @@ namespace MergingBlocks.Core.Levels
         public int TopRight;
         public int BottomLeft;
         public int BottomRight;
+
+        // Layers of ice, 0 when the jelly is not frozen.
+        public int Ice;
     }
 
     // A level as it is saved to JSON: the params it was generated from plus the board itself. The
@@ -53,7 +56,8 @@ namespace MergingBlocks.Core.Levels
                     TopLeft = jelly[Quarter.TopLeft].Index,
                     TopRight = jelly[Quarter.TopRight].Index,
                     BottomLeft = jelly[Quarter.BottomLeft].Index,
-                    BottomRight = jelly[Quarter.BottomRight].Index
+                    BottomRight = jelly[Quarter.BottomRight].Index,
+                    Ice = board.IceAt(cells[i])
                 };
             }
 
@@ -123,7 +127,14 @@ namespace MergingBlocks.Core.Levels
                     return false;
                 }
 
+                if (data.Ice < 0 || data.Ice > Board.MaxIce)
+                {
+                    error = $"Jelly {i} at {cell} has {data.Ice} layers of ice (0..{Board.MaxIce}).";
+                    return false;
+                }
+
                 result.Set(cell, jelly);
+                result.SetIce(cell, data.Ice);
             }
 
             board = result;

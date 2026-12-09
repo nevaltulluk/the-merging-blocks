@@ -8,8 +8,8 @@ namespace MergingBlocks.Tests.EditMode
     {
         private static readonly List<Cell> Cells = new List<Cell>();
 
-        // What every board between moves promises: valid jellies, nothing floating, and no two touching
-        // quarters of neighbouring jellies with the same color. The message (which prints the board) is
+        // What every board between moves promises: valid jellies, nothing floating but frozen jellies,
+        // and no two touching quarters of unfrozen neighbouring jellies with the same color. The message (which prints the board) is
         // only built on failure, since random-play tests call this after every move.
         public static void AtRest(Board board, string context = null)
         {
@@ -22,7 +22,8 @@ namespace MergingBlocks.Tests.EditMode
                     Fail(board, context, $"{cell} {jelly} is not valid");
                 }
 
-                if (cell.Y > 0 && !board.HasJelly(cell.Step(Direction.Down)))
+                // Frozen jellies stay put, so they may have holes under them.
+                if (cell.Y > 0 && !board.IsFrozen(cell) && !board.HasJelly(cell.Step(Direction.Down)))
                 {
                     Fail(board, context, $"{cell} floats");
                 }
@@ -30,7 +31,7 @@ namespace MergingBlocks.Tests.EditMode
                 foreach (Direction side in Directions.All)
                 {
                     Cell next = cell.Step(side);
-                    if (board.HasJelly(next) && jelly.MatchesAcross(side, board.Get(next)))
+                    if (board.IsLive(cell) && board.IsLive(next) && jelly.MatchesAcross(side, board.Get(next)))
                     {
                         Fail(board, context, $"{cell} matches {next}");
                     }

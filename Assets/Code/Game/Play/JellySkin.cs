@@ -57,6 +57,15 @@ namespace MergingBlocks.Game.Play
         [SerializeField] private Color _shadowColor = new Color(0f, 0f, 0f, 0.3f);
         [SerializeField, Range(0f, 1f)] private float _shineAlpha = 0.75f;
 
+        [Header("Frozen jellies")]
+        [Tooltip("Tint of the ice over a frozen jelly with one layer.")]
+        [SerializeField] private Color _iceColor = new Color(0.78f, 0.93f, 1f, 0.45f);
+        [Tooltip("Extra opacity for each layer past the first.")]
+        [SerializeField, Range(0f, 0.3f)] private float _iceAlphaPerLayer = 0.15f;
+        [Tooltip("How far the ice reaches past the jelly, as a fraction of a cell.")]
+        [SerializeField, Range(0f, 0.1f)] private float _iceOverhang = 0.02f;
+        [SerializeField] private float _crackSeconds = 0.25f;
+
         [Header("Shape (fractions of a cell)")]
         [SerializeField, Range(0f, 0.2f)] private float _cellPadding = 0.015f;
         [SerializeField, Range(0f, 0.2f)] private float _jellyPadding = 0.018f;
@@ -99,6 +108,16 @@ namespace MergingBlocks.Game.Play
         public Color HighlightColor => _highlightColor;
         public Color JellyBaseColor => _jellyBaseColor;
         public float GhostAlpha => _ghostAlpha;
+
+        public Color IceColor(int layers)
+        {
+            Color color = _iceColor;
+            color.a = Mathf.Clamp01(color.a + _iceAlphaPerLayer * (layers - 1));
+            return color;
+        }
+
+        public float IceOverhang => _iceOverhang;
+        public float CrackSeconds => _crackSeconds;
 
         public float CellPadding => _cellPadding;
         public float JellyPadding => _jellyPadding;

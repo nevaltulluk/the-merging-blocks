@@ -12,6 +12,8 @@ namespace MergingBlocks.Game.Play
     // The tween methods update the view's idea of the jelly as soon as they are called, not when the
     // tween plays. A move's animation is built in order up front, so each call sees the state the
     // previous ones left.
+    //
+    // A frozen jelly gets a sheet of ice over it (SetIce, Crack).
     public sealed class JellyView : MonoBehaviour
     {
         private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
@@ -21,6 +23,7 @@ namespace MergingBlocks.Game.Play
         private const int BaseOrder = 1;
         private const int PieceOrder = 2;
         private const int ShineOrder = 3;
+        private const int IceOrder = 4;
 
         [SerializeField] private SpriteRenderer _base;
         [SerializeField] private SpriteRenderer[] _pieces = new SpriteRenderer[Quarters.Count];
@@ -28,9 +31,11 @@ namespace MergingBlocks.Game.Play
         private readonly JellyColor[] _pieceColors = new JellyColor[Quarters.Count];
         private SpriteRenderer[] _shines;
         private SpriteRenderer _shadow;
+        private SpriteRenderer _ice;
         private JellySkin _skin;
         private float _size;
         private float _alpha = 1f;
+        private int _iceLayers;
 
         public Jelly Jelly { get; private set; }
         public float Size => _size;
@@ -56,6 +61,9 @@ namespace MergingBlocks.Game.Play
                 _shines[i] = CreateRenderer("Shine", _pieces[i].transform, skin.JellyShine);
                 _shines[i].gameObject.SetActive(skin.JellyShine != null);
             }
+
+            _ice = CreateRenderer("Ice", transform, skin.JellyBody);
+            _ice.gameObject.SetActive(false);
         }
 
 
@@ -78,6 +86,9 @@ namespace MergingBlocks.Game.Play
             _base.transform.localScale = Vector3.one;
             Jelly = jelly;
             _size = size;
+            _iceLayers = 0;
+            _ice.transform.DOKill();
+            _ice.transform.localScale = Vector3.one;
 
             Span<Piece> pieces = stackalloc Piece[Quarters.Count];
             int count = jelly.CopyPieces(pieces);
@@ -112,6 +123,41 @@ namespace MergingBlocks.Game.Play
                 _pieces[i].sortingOrder = order + PieceOrder;
                 _shines[i].sortingOrder = order + ShineOrder;
             }
+
+            _ice.sortingOrder = order + IceOrder;
+        }
+
+        // Freezes the jelly under this many layers of ice at once (0 for none).
+        public void SetIce(int layers)
+        {
+            _iceLayers = layers;
+            Layout();
+        }
+
+        // One layer of ice breaks: the ice jolts and thins, or shatters away when it was the last.
+        public Tween Crack(int layersLeft)
+        {
+            _iceLayers = layersLeft;
+            Transform ice = _ice.transform;
+            float seconds = _skin.CrackSeconds;
+            if (layersLeft > 0)
+            {
+                Color thinner = WithAlpha(_skin.IceColor(layersLeft));
+                return DOTween.Sequence()
+                    .Append(ice.DOPunchScale(Vector3.one * 0.12f, seconds, 8, 0.6f))
+                    .Join(DOTween.To(() => _ice.color, value => _ice.color = value, thinner, seconds))
+                    .SetTarget(this);
+            }
+
+            return DOTween.Sequence()
+                .Append(ice.DOScale(1.15f, seconds * 0.5f).SetEase(Ease.OutQuad))
+                .Join(DOTween.ToAlpha(() => _ice.color, value => _ice.color = value, 0f, seconds).SetEase(Ease.InQuad))
+                .AppendCallback(() =>
+                {
+                    ice.localScale = Vector3.one;
+                    _ice.gameObject.SetActive(false);
+                })
+                .SetTarget(this);
         }
 
 
@@ -209,6 +255,7 @@ namespace MergingBlocks.Game.Play
             _shadow.size = new Vector2(inner + margin * 2f, inner + margin * 2f);
             _shadow.transform.localPosition = new Vector3(0f, -_size * _skin.ShadowDrop, 0f);
             _shadow.color = WithAlpha(_skin.ShadowColor);
+            LayoutIce(inner);
 
             Span<Piece> pieces = stackalloc Piece[Quarters.Count];
             int count = Jelly.CopyPieces(pieces);
@@ -227,6 +274,20 @@ namespace MergingBlocks.Game.Play
                 _shines[index].color = WithAlpha(new Color(1f, 1f, 1f, _skin.ShineAlpha));
                 SetPieceSize(index, size);
             }
+        }
+
+        private void LayoutIce(float inner)
+        {
+            bool frozen = _iceLayers > 0;
+            _ice.gameObject.SetActive(frozen);
+            if (!frozen)
+            {
+                return;
+            }
+
+            float size = inner + _size * _skin.IceOverhang * 2f;
+            _ice.size = new Vector2(size, size);
+            _ice.color = WithAlpha(_skin.IceColor(_iceLayers));
         }
 
         private void SetPieceSize(int index, Vector2 size)

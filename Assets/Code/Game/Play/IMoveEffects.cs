@@ -15,6 +15,9 @@ namespace MergingBlocks.Game.Play
         // One piece popped, at `position`, in this color.
         void Blasted(Vector3 position, Color color, int colorIndex, int round);
 
+        // A layer of ice broke at `position`; `thawed` when it was the last one.
+        void Cracked(Vector3 position, Color color, bool thawed);
+
         // Jellies that fell in this round reached the bottom.
         void Fell();
     }

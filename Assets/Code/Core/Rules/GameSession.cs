@@ -14,7 +14,8 @@ namespace MergingBlocks.Core.Rules
     // One round of a level: the board, the tray of three jellies and the moves played on them. The
     // view asks it what is allowed, tells it what the player did, and animates the record it gets back.
     //
-    // Won: the board has no jellies left. Lost: every cell is taken, so nothing more can be dropped.
+    // Won: the board has no jellies left. Lost: no column can take a jelly (every cell is taken, or
+    // frozen jellies block the tops of the columns that still have holes).
     public sealed class GameSession
     {
         private readonly MoveResolver _resolver = new MoveResolver();
@@ -137,7 +138,7 @@ namespace MergingBlocks.Core.Rules
             {
                 State = GameState.Won;
             }
-            else if (Board.IsFull)
+            else if (!Board.CanDropAnywhere)
             {
                 State = GameState.Lost;
             }

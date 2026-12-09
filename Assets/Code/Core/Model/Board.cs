@@ -9,9 +9,16 @@ namespace MergingBlocks.Core.Model
     // Plain data plus queries; the rules that change it (blast, expand, gravity) live elsewhere and
     // work on it through Set. Stored as one flat array of small structs so that the jelly generator
     // can copy a board for every move it tries without allocating.
+    //
+    // A jelly can be frozen: encased in 1..MaxIce layers of ice. A frozen jelly does not blast and
+    // does not fall, so it holds up whatever is above it and can leave empty cells below it. Ice
+    // belongs to the cell, and only a cell with a jelly can have it.
     public sealed class Board
     {
+        public const int MaxIce = 3;
+
         private readonly Jelly[] _cells;
+        private readonly byte[] _ice;
 
         public Board(int columns, int rows)
         {
@@ -28,6 +35,7 @@ namespace MergingBlocks.Core.Model
             Columns = columns;
             Rows = rows;
             _cells = new Jelly[columns * rows];
+            _ice = new byte[columns * rows];
         }
 
         public int Columns { get; }
@@ -39,8 +47,12 @@ namespace MergingBlocks.Core.Model
 
         public int EmptyCount => CellCount - JellyCount;
 
-        // Every cell is taken: nothing more can be placed.
+        // Every cell is taken. A board can also be stuck without being full, when frozen jellies
+        // block the tops of the columns with holes under them: see CanDropAnywhere.
         public bool IsFull => JellyCount == CellCount;
+
+        // How many jellies are frozen. Kept up to date by SetIce and Set.
+        public int FrozenCount { get; private set; }
 
         // No jelly is left: the level is won.
         public bool IsCleared => JellyCount == 0;
@@ -55,6 +67,49 @@ namespace MergingBlocks.Core.Model
 
         public bool IsEmptyCell(Cell cell) => IsInside(cell) && _cells[IndexOf(cell)].IsEmpty;
 
+        // Layers of ice on the cell's jelly: 0 when it is not frozen.
+        public int IceAt(Cell cell) => _ice[IndexOf(cell)];
+
+        public bool IsFrozen(Cell cell) => IsInside(cell) && _ice[IndexOf(cell)] > 0;
+
+        // A jelly that can take part in a blast: there, and not frozen.
+        public bool IsLive(Cell cell)
+        {
+            if (!IsInside(cell))
+            {
+                return false;
+            }
+
+            int index = IndexOf(cell);
+            return !_cells[index].IsEmpty && _ice[index] == 0;
+        }
+
+        // Freezes the cell's jelly with this many layers, or thaws it with 0.
+        public void SetIce(Cell cell, int layers)
+        {
+            if (layers < 0 || layers > MaxIce)
+            {
+                throw new ArgumentOutOfRangeException(nameof(layers), layers, $"Ice is 0..{MaxIce} layers.");
+            }
+
+            int index = IndexOf(cell);
+            if (layers > 0 && _cells[index].IsEmpty)
+            {
+                throw new InvalidOperationException($"Cannot freeze {cell}: it holds no jelly.");
+            }
+
+            if (_ice[index] == 0 && layers > 0)
+            {
+                FrozenCount++;
+            }
+            else if (_ice[index] > 0 && layers == 0)
+            {
+                FrozenCount--;
+            }
+
+            _ice[index] = (byte)layers;
+        }
+
         // Writes any jelly into a cell, including Jelly.Empty to clear it and partial jellies while a
         // move resolves. Placement by the player goes through Place, which checks the rules.
         public void Set(Cell cell, Jelly jelly)
@@ -63,6 +118,13 @@ namespace MergingBlocks.Core.Model
             bool wasEmpty = _cells[index].IsEmpty;
             bool isEmpty = jelly.IsEmpty;
             _cells[index] = jelly;
+
+            // A cell that loses its jelly loses its ice with it.
+            if (isEmpty && _ice[index] > 0)
+            {
+                _ice[index] = 0;
+                FrozenCount--;
+            }
 
             if (wasEmpty && !isEmpty)
             {
@@ -79,19 +141,23 @@ namespace MergingBlocks.Core.Model
         // Is this cell free? Low-level: the player does not pick a cell but a column, see TryGetDropCell.
         public bool CanPlace(Cell cell) => IsEmptyCell(cell);
 
-        // Where a jelly dropped into this column lands: the lowest free cell. The board is always at
-        // rest between moves, so that is the cell right on top of the column's stack.
+        // Where a jelly dropped into this column lands: the cell right on top of the column's
+        // highest jelly. Without frozen jellies that is also the lowest free cell; a frozen jelly
+        // stops the drop even when there are holes below it.
         public bool TryGetDropCell(int column, out Cell cell)
         {
             if (column >= 0 && column < Columns)
             {
-                for (int y = 0; y < Rows; y++)
+                int y = Rows;
+                while (y > 0 && _cells[(y - 1) * Columns + column].IsEmpty)
                 {
-                    if (_cells[y * Columns + column].IsEmpty)
-                    {
-                        cell = new Cell(column, y);
-                        return true;
-                    }
+                    y--;
+                }
+
+                if (y < Rows)
+                {
+                    cell = new Cell(column, y);
+                    return true;
                 }
             }
 
@@ -100,6 +166,24 @@ namespace MergingBlocks.Core.Model
         }
 
         public bool CanDrop(int column) => TryGetDropCell(column, out _);
+
+        // Some column can still take a jelly. False means the game is lost.
+        public bool CanDropAnywhere
+        {
+            get
+            {
+                int top = (Rows - 1) * Columns;
+                for (int x = 0; x < Columns; x++)
+                {
+                    if (_cells[top + x].IsEmpty)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
 
         public void Place(Cell cell, Jelly jelly)
         {
@@ -167,7 +251,9 @@ namespace MergingBlocks.Core.Model
             }
 
             Array.Copy(other._cells, _cells, _cells.Length);
+            Array.Copy(other._ice, _ice, _ice.Length);
             JellyCount = other.JellyCount;
+            FrozenCount = other.FrozenCount;
         }
 
         public bool ContentEquals(Board other)
@@ -179,7 +265,7 @@ namespace MergingBlocks.Core.Model
 
             for (int i = 0; i < _cells.Length; i++)
             {
-                if (_cells[i] != other._cells[i])
+                if (_cells[i] != other._cells[i] || _ice[i] != other._ice[i])
                 {
                     return false;
                 }
@@ -202,6 +288,10 @@ namespace MergingBlocks.Core.Model
                     }
 
                     text.Append(_cells[y * Columns + x]);
+                    if (_ice[y * Columns + x] > 0)
+                    {
+                        text.Append('*').Append(_ice[y * Columns + x]);
+                    }
                 }
 
                 text.AppendLine();
