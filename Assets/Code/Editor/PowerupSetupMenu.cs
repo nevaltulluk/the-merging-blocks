@@ -12,7 +12,7 @@ namespace MergingBlocks.Editor
 {
     // Sets up the game scene's buttons, building from what the scene already has so they keep the
     // game's look (font, two-layer outline):
-    //   - a Hint and a Fresh Tray button side by side just above the tray, cloned from the back button
+    //   - a Hint and a Fresh Tray button side by side under the tray, anchored to the bottom of the screen, cloned from the back button
     //     and wired to a PowerupBarView;
     //   - a reward line on the result card, cloned from the message text;
     //   - lightbulb and refresh icons, preserving their circular aspect inside the powerup hit areas,
@@ -33,7 +33,8 @@ namespace MergingBlocks.Editor
 
         private const float PowerupWidth = 320f;
         private const float PowerupX = 200f;
-        private const float PowerupY = -591f;
+        // Centre of the band GamePresenter keeps clear under the tray (50px margin + half of 140).
+        private const float PowerupY = 120f;
 
         // Result card, top to bottom under the mascot (which ends at about y -167). The menu button
         // stays where the scene has it, below the card.
@@ -80,7 +81,7 @@ namespace MergingBlocks.Editor
                 foreach (PowerupButtonView button in bar.GetComponentsInChildren<PowerupButtonView>(true))
                 {
                     float x = button.Powerup == Powerup.Hint ? -PowerupX : PowerupX;
-                    Place(button.transform, new Vector2(0.5f, 0.5f), new Vector2(x, PowerupY), Pill(PowerupWidth));
+                    Place(button.transform, new Vector2(0.5f, 0f), new Vector2(x, PowerupY), Pill(PowerupWidth));
                 }
             }
 

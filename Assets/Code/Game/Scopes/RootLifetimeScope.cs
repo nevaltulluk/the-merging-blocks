@@ -42,6 +42,9 @@ namespace MergingBlocks.Game.Scopes
                 .WithParameter("folder", StoragePaths.GetWritablePath(StoragePaths.LevelsFolderName));
             builder.Register<SceneLoader>(Lifetime.Singleton);
             builder.RegisterEntryPoint<SettingsApplier>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            builder.RegisterEntryPoint<Cheats.CheatMenu>();
+#endif
         }
     }
 }
