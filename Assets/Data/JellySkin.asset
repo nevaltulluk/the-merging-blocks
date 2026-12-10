@@ -17,6 +17,8 @@ MonoBehaviour:
   _jellyMaterial: {fileID: 2100000, guid: 54f0a362f09a48cc99e047c6fb88bb44, type: 2}
   _jellyShine: {fileID: 21300000, guid: 821b231276a243fe9579ea448097f939, type: 3}
   _shadow: {fileID: 21300000, guid: 2a5bf871080a410d9c7d3d5e938ce88f, type: 3}
+  _iceOverlay: {fileID: 21300000, guid: be4abbea63ea48ac974f2238cd6031a9, type: 3}
+  _hiddenOverlay: {fileID: 21300000, guid: d7e593caa54646ecaab7e174a41009f0, type: 3}
   _shadowMarginPixels: 32
   _cellInset: {fileID: 21300000, guid: 24d6e6c26ce7427f9206bd3336b34efc, type: 3}
   _boardFrame: {fileID: 21300000, guid: b8c357cc8cff4d149f39c59acfbc6fa1, type: 3}

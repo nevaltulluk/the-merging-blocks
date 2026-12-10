@@ -14,8 +14,8 @@ namespace MergingBlocks.Game.Play
     // tween plays. A move's animation is built in order up front, so each call sees the state the
     // previous ones left.
     //
-    // A frozen jelly gets a sheet of ice over it (SetIce, Crack). A hidden jelly draws every piece
-    // in one grey with a question mark until Reveal shows its colors.
+    // A frozen jelly gets a sheet of ice over it (SetIce, Crack). A hidden jelly wears the skin's
+    // cover art (or, without it, grey pieces and a question mark) until Reveal shows its colors.
     public sealed class JellyView : MonoBehaviour
     {
         private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
@@ -27,6 +27,7 @@ namespace MergingBlocks.Game.Play
         private const int ShineOrder = 3;
         private const int IceOrder = 4;
         private const int MarkOrder = 5;
+        private const int CoverOrder = 5;
 
         [SerializeField] private SpriteRenderer _base;
         [SerializeField] private SpriteRenderer[] _pieces = new SpriteRenderer[Quarters.Count];
@@ -35,6 +36,7 @@ namespace MergingBlocks.Game.Play
         private SpriteRenderer[] _shines;
         private SpriteRenderer _shadow;
         private SpriteRenderer _ice;
+        private SpriteRenderer _cover;
         private TextMeshPro _mark;
         private JellySkin _skin;
         private float _size;
@@ -70,8 +72,18 @@ namespace MergingBlocks.Game.Play
                 _shines[i].gameObject.SetActive(skin.JellyShine != null);
             }
 
-            _ice = CreateRenderer("Ice", transform, skin.JellyBody);
+            _ice = CreateRenderer("Ice", transform, skin.IceOverlay);
             _ice.gameObject.SetActive(false);
+
+            // With cover art a hidden jelly wears it; without, it falls back to grey pieces and a mark.
+            if (skin.HiddenOverlay != null)
+            {
+                // Drawn whole and scaled to fit, not 9-sliced: the cover is one picture (question marks
+                // and all) with no slice borders, so it must keep its proportions at every jelly size.
+                _cover = CreateRenderer("Hidden Cover", transform, skin.HiddenOverlay);
+                _cover.drawMode = SpriteDrawMode.Simple;
+                _cover.gameObject.SetActive(false);
+            }
         }
 
         // Made on first use: most jellies are never hidden.
@@ -156,6 +168,11 @@ namespace MergingBlocks.Game.Play
             }
 
             _ice.sortingOrder = order + IceOrder;
+            if (_cover != null)
+            {
+                _cover.sortingOrder = order + CoverOrder;
+            }
+
             if (_mark != null)
             {
                 _mark.sortingOrder = order + MarkOrder;
@@ -202,7 +219,9 @@ namespace MergingBlocks.Game.Play
             Layout();
         }
 
-        // The grey washes into the real colors and the question mark pops away.
+        // The cover (or grey and question mark) fades into the real colors. It leaves the jelly's scale
+        // alone: a reveal plays during the landing squash, and a punch of its own would settle back on
+        // the scale it started from - the drop's tall stretch - leaving the jelly stuck tall and thin.
         public Tween Reveal()
         {
             if (!IsHidden)
@@ -217,7 +236,6 @@ namespace MergingBlocks.Game.Play
                     _hiddenAmount = value;
                     Layout();
                 }, 0f, seconds).SetEase(Ease.OutQuad))
-                .Join(transform.DOPunchScale(Vector3.one * 0.15f, seconds * 1.5f, 6, 0.5f))
                 .SetTarget(this);
         }
 
@@ -371,6 +389,21 @@ namespace MergingBlocks.Game.Play
 
         private void LayoutMark(float inner)
         {
+            if (_cover != null)
+            {
+                bool covered = _hiddenAmount > 0f;
+                _cover.gameObject.SetActive(covered);
+                if (covered)
+                {
+                    Vector2 art = _cover.sprite.bounds.size;
+                    _cover.transform.localScale = new Vector3(inner / Mathf.Max(0.0001f, art.x),
+                        inner / Mathf.Max(0.0001f, art.y), 1f);
+                    _cover.color = WithAlpha(new Color(1f, 1f, 1f, _hiddenAmount));
+                }
+
+                return;
+            }
+
             if (_hiddenAmount <= 0f)
             {
                 if (_mark != null)

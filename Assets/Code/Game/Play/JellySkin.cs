@@ -31,6 +31,12 @@ namespace MergingBlocks.Game.Play
         [Tooltip("Margin around the shape in the shadow sprite, in pixels.")]
         [SerializeField] private float _shadowMarginPixels = 32f;
 
+        [Tooltip("9-sliced sheet of ice drawn over a frozen jelly. Empty falls back to a tinted jelly body.")]
+        [SerializeField] private Sprite _iceOverlay;
+
+        [Tooltip("Cover drawn over a hidden jelly in place of its colors. Empty falls back to a grey jelly with a question mark.")]
+        [SerializeField] private Sprite _hiddenOverlay;
+
         [Tooltip("Grayscale 9-sliced cell with a baked inner shadow. Tinted with the cell color.")]
         [SerializeField] private Sprite _cellInset;
 
@@ -67,8 +73,8 @@ namespace MergingBlocks.Game.Play
         [SerializeField, Range(0f, 1f)] private float _shineAlpha = 0.75f;
 
         [Header("Frozen jellies")]
-        [Tooltip("Tint of the ice over a frozen jelly with one layer.")]
-        [SerializeField] private Color _iceColor = new Color(0.78f, 0.93f, 1f, 0.45f);
+        [Tooltip("Tint of the ice over a frozen jelly with one layer. The ice art carries its own color, so this stays white.")]
+        [SerializeField] private Color _iceColor = new Color(1f, 1f, 1f, 0.85f);
         [Tooltip("Extra opacity for each layer past the first.")]
         [SerializeField, Range(0f, 0.3f)] private float _iceAlphaPerLayer = 0.15f;
         [Tooltip("How far the ice reaches past the jelly, as a fraction of a cell.")]
@@ -142,6 +148,8 @@ namespace MergingBlocks.Game.Play
             return color;
         }
 
+        public Sprite IceOverlay => _iceOverlay != null ? _iceOverlay : JellyBody;
+        public Sprite HiddenOverlay => _hiddenOverlay;
         public float IceOverhang => _iceOverhang;
         public float CrackSeconds => _crackSeconds;
 
