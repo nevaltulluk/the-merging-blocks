@@ -21,13 +21,14 @@ namespace MergingBlocks.Core.Rules
         private readonly MoveResolver _resolver = new MoveResolver();
         private readonly bool _refillOnPlay;
 
-        public GameSession(Board board, int colors, int seed, bool refillOnPlay = true)
+        public GameSession(Board board, int colors, int seed, bool refillOnPlay = true, float hiddenRate = 0f)
         {
             _refillOnPlay = refillOnPlay;
             Board = board ?? throw new ArgumentNullException(nameof(board));
 
             // Its own stream, so the offers do not shift if the level generator's use of the seed does.
-            Tray = new JellyTray(new SlotJellyGenerator(colors), new SeededRandom(unchecked(seed * 31 + 7)));
+            Tray = new JellyTray(new SlotJellyGenerator(colors), new SeededRandom(unchecked(seed * 31 + 7)),
+                hiddenRate);
 
             UpdateState();
             if (State == GameState.Playing)

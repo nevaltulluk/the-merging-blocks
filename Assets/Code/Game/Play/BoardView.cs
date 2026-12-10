@@ -99,17 +99,19 @@ namespace MergingBlocks.Game.Play
             _ghost.gameObject.SetActive(false);
         }
 
-        // Highlights the cell a jelly would land on, with a faded copy of the jelly in it.
-        public void ShowLanding(Cell cell, Jelly jelly)
+        // Highlights the cell a jelly would land on, with a faded copy of the jelly in it (grey, if the
+        // jelly is still hidden).
+        public void ShowLanding(Cell cell, Jelly jelly, bool hidden = false)
         {
             Vector3 center = Layout.CellCenter(cell);
             _highlight.transform.position = center;
             _highlight.gameObject.SetActive(true);
 
-            if (!_ghost.gameObject.activeSelf || _ghost.Jelly != jelly)
+            if (!_ghost.gameObject.activeSelf || _ghost.Jelly != jelly || _ghost.IsHidden != hidden)
             {
                 _ghost.gameObject.SetActive(true);
                 _ghost.Show(jelly, Layout.CellSize);
+                _ghost.SetHidden(hidden);
                 _ghost.SetAlpha(_skin.GhostAlpha);
             }
 
@@ -192,10 +194,16 @@ namespace MergingBlocks.Game.Play
                 sequence.AppendCallback(() => effects.Landed(landing));
             }
 
-            // The chain starts while the landing wobble settles, so it does not feel like a wait.
+            // The chain starts while the landing wobble settles, so it does not feel like a wait. A
+            // hidden jelly shows its colors as it lands, and the chain waits for that.
             float squashStart = sequence.Duration(false);
             sequence.Append(dropped.Squash(_skin.LandSquash, _skin.SquashSeconds));
             float chainStart = squashStart + _skin.SquashSeconds * 0.45f;
+            if (dropped.IsHidden)
+            {
+                sequence.Insert(squashStart, dropped.Reveal());
+                chainStart = Mathf.Max(chainStart, squashStart + _skin.RevealSeconds);
+            }
 
             for (int r = 0; r < record.RoundCount; r++)
             {

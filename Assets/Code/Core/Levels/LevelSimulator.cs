@@ -51,7 +51,8 @@ namespace MergingBlocks.Core.Levels
                 throw new ArgumentException($"Invalid level: {level}", nameof(level));
             }
 
-            GameSession session = new GameSession(LevelGenerator.Generate(level), level.Colors, level.Seed);
+            GameSession session = new GameSession(LevelGenerator.Generate(level), level.Colors, level.Seed,
+                hiddenRate: level.HiddenRate);
             SeededRandom random = new SeededRandom(botSeed);
             MoveResolver resolver = new MoveResolver();
             Board scratch = session.Board.Clone();

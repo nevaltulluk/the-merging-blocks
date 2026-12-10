@@ -72,7 +72,8 @@ namespace MergingBlocks.Game.Play
             }
 
             // The next set of three is made here, while the move animates, not inside Play.
-            _session = new GameSession(board, level.Params.Colors, level.Params.Seed, refillOnPlay: false);
+            _session = new GameSession(board, level.Params.Colors, level.Params.Seed, refillOnPlay: false,
+                hiddenRate: level.Params.HiddenRate);
 
             float halfHeight = _camera.orthographicSize;
             float halfWidth = halfHeight * _camera.aspect;
@@ -122,7 +123,8 @@ namespace MergingBlocks.Game.Play
                     _progress.TrySpendPowerup(powerup);
 
                     // The landing preview stays until the player drags a jelly or drops one.
-                    _board.ShowLanding(cell, _session.Tray.Get(slot).Jelly);
+                    SlotJelly hinted = _session.Tray.Get(slot);
+                    _board.ShowLanding(cell, hinted.Jelly, hinted.Hidden);
                     _tray.Nudge(slot);
                     _feel.PickedUp();
                     return true;

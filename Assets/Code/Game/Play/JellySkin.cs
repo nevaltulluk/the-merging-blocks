@@ -1,4 +1,5 @@
 using MergingBlocks.Core.Model;
+using TMPro;
 using UnityEngine;
 
 namespace MergingBlocks.Game.Play
@@ -74,6 +75,16 @@ namespace MergingBlocks.Game.Play
         [SerializeField, Range(0f, 0.1f)] private float _iceOverhang = 0.02f;
         [SerializeField] private float _crackSeconds = 0.25f;
 
+        [Header("Hidden jellies")]
+        [Tooltip("Color of every piece of a jelly whose colors are not shown yet.")]
+        [SerializeField] private Color _hiddenColor = new Color(0.55f, 0.56f, 0.64f);
+        [SerializeField] private Color _hiddenMarkColor = new Color(1f, 1f, 1f, 0.9f);
+        [Tooltip("Font for the question mark. Empty uses the TextMesh Pro default.")]
+        [SerializeField] private TMP_FontAsset _hiddenMarkFont;
+        [Tooltip("Height of the question mark as a fraction of the jelly.")]
+        [SerializeField, Range(0.1f, 1f)] private float _hiddenMarkSize = 0.6f;
+        [SerializeField] private float _revealSeconds = 0.2f;
+
         [Header("Shape (fractions of a cell)")]
         [SerializeField, Range(0f, 0.2f)] private float _cellPadding = 0.015f;
         [SerializeField, Range(0f, 0.2f)] private float _jellyPadding = 0.018f;
@@ -133,6 +144,12 @@ namespace MergingBlocks.Game.Play
 
         public float IceOverhang => _iceOverhang;
         public float CrackSeconds => _crackSeconds;
+
+        public Color HiddenColor => _hiddenColor;
+        public Color HiddenMarkColor => _hiddenMarkColor;
+        public TMP_FontAsset HiddenMarkFont => _hiddenMarkFont;
+        public float HiddenMarkSize => _hiddenMarkSize;
+        public float RevealSeconds => _revealSeconds;
 
         public float CellPadding => _cellPadding;
         public float JellyPadding => _jellyPadding;

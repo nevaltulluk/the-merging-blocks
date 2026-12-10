@@ -25,13 +25,15 @@ namespace MergingBlocks.Core.Levels
         // 0 frozen jellies is a plain level; files saved before ice existed read as that.
         public int FrozenJellies;
         public int IceLayers;
+        // Chance (0..1) that each jelly in a new set of three is hidden until it is dropped.
+        public float HiddenRate;
 
         public LevelParams()
         {
         }
 
         public LevelParams(int seed, int colors, int gridColumns, int gridRows, float gridFillRate,
-            int frozenJellies = 0, int iceLayers = 1)
+            int frozenJellies = 0, int iceLayers = 1, float hiddenRate = 0f)
         {
             Seed = seed;
             Colors = colors;
@@ -40,6 +42,7 @@ namespace MergingBlocks.Core.Levels
             GridFillRate = gridFillRate;
             FrozenJellies = frozenJellies;
             IceLayers = iceLayers;
+            HiddenRate = hiddenRate;
         }
 
         public int CellCount => GridColumns * GridRows;
@@ -58,16 +61,19 @@ namespace MergingBlocks.Core.Levels
                    && FrozenJellies >= 0
                    && FrozenJellies <= LevelGenerator.JellyCountFor(this)
                    && IceLayers >= 0
-                   && IceLayers <= Board.MaxIce;
+                   && IceLayers <= Board.MaxIce
+                   && HiddenRate >= 0f
+                   && HiddenRate <= 1f;
         }
 
         public LevelParams Clone() => new LevelParams(Seed, Colors, GridColumns, GridRows, GridFillRate,
-            FrozenJellies, IceLayers);
+            FrozenJellies, IceLayers, HiddenRate);
 
         public override string ToString()
         {
             return $"Seed: {Seed}, Colors: {Colors}, Grid: {GridColumns}x{GridRows}, FillRate: {GridFillRate:0.##}"
-                   + $", Frozen: {FrozenJellies}x{IceLayersOrDefault}";
+                   + $", Frozen: {FrozenJellies}x{IceLayersOrDefault}"
+                   + $", Hidden: {HiddenRate:0.##}";
         }
     }
 }

@@ -45,6 +45,7 @@ MonoBehaviour:
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.45
+    HiddenRate: 0.25
   - Seed: 7046
     Colors: 5
     GridColumns: 5
@@ -67,3 +68,4 @@ MonoBehaviour:
     GridColumns: 6
     GridRows: 8
     GridFillRate: 0.55
+    HiddenRate: 0.4

@@ -88,6 +88,7 @@ namespace MergingBlocks.Editor
             _params.FrozenJellies = EditorGUILayout.IntSlider("Frozen Jellies", _params.FrozenJellies, 0,
                 LevelGenerator.JellyCountFor(_params));
             _params.IceLayers = EditorGUILayout.IntSlider("Ice Layers", _params.IceLayersOrDefault, 1, Board.MaxIce);
+            _params.HiddenRate = EditorGUILayout.Slider("Hidden Rate", _params.HiddenRate, 0f, 1f);
             _name = EditorGUILayout.TextField("Name", _name);
         }
 

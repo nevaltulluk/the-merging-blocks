@@ -107,7 +107,7 @@ namespace MergingBlocks.Game.Play
 
             if (_column >= 0 && _game.CanDrop(_slot, _column) && _game.TryGetLanding(_column, out Cell cell))
             {
-                _board.ShowLanding(cell, _view.Jelly);
+                _board.ShowLanding(cell, _view.Jelly, _view.IsHidden);
                 _board.ShowBeam(cell, position.y - _view.Size * 0.5f);
             }
             else
