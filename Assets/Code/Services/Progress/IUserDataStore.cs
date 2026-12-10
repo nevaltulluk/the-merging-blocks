@@ -34,6 +34,17 @@ namespace MergingBlocks.Services.Progress
         // Adds up to `amount`, stopping at PowerupRewards.MaxCount, and saves. Returns how many were added.
         int AddPowerup(Powerup powerup, int amount = 1);
 
+        // Raised after the gold balance changes (and has been saved).
+        event Action GoldChanged;
+
+        int Gold { get; }
+
+        // Adds gold (a non-positive amount does nothing) and saves.
+        void AddGold(int amount);
+
+        // Takes the amount away and saves. False, changing nothing, when there is not enough.
+        bool TrySpendGold(int amount);
+
         bool Save();
     }
 }

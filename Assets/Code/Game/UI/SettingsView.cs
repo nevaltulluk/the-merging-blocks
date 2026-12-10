@@ -38,6 +38,9 @@ namespace MergingBlocks.Game.UI
 
         public bool IsOpen => _group.gameObject.activeSelf;
 
+        // The dim and card, for other popups (the shop) to clone so they share the look.
+        public GameObject PanelTemplate => _group.gameObject;
+
         [Inject]
         public void Construct(IUserDataStore store) => _store = store;
 

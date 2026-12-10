@@ -11,8 +11,9 @@ namespace MergingBlocks.Game.UI
     //
     // Full-bleed pieces stay where they are so they still cover the whole screen:
     //   - anything named "...Background";
-    //   - stretched overlays with a graphic (the result panel's dim, the settings blocker) - their own
-    //     children are wrapped instead, so the dim covers everything but the card sits in the safe rect.
+    //   - stretched overlays with a graphic, directly or down stretched children (the result panel's
+    //     dim, the settings panel's dim) - their own children are wrapped instead, so the dim covers
+    //     everything but the card sits in the safe rect.
     // Siblings are grouped in runs so draw order never changes.
     [RequireComponent(typeof(RectTransform))]
     public sealed class SafeArea : MonoBehaviour
@@ -129,8 +130,7 @@ namespace MergingBlocks.Game.UI
                 return true;
             }
 
-            if (child is RectTransform rect && rect.anchorMin == Vector2.zero && rect.anchorMax == Vector2.one
-                && child.GetComponent<Graphic>() != null)
+            if (IsStretched(child) && HasFullScreenGraphic(child))
             {
                 wrapInside = true;
                 return true;
@@ -138,6 +138,29 @@ namespace MergingBlocks.Game.UI
 
             return false;
         }
+
+        // A stretched graphic on this object, or down a chain of stretched children (a panel root whose
+        // dim sits a level or two down, like the settings panel).
+        private static bool HasFullScreenGraphic(Transform node)
+        {
+            if (node.GetComponent<Graphic>() != null)
+            {
+                return true;
+            }
+
+            foreach (Transform child in node)
+            {
+                if (IsStretched(child) && HasFullScreenGraphic(child))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsStretched(Transform node) =>
+            node is RectTransform rect && rect.anchorMin == Vector2.zero && rect.anchorMax == Vector2.one;
 
         private static RectTransform CreateGroup(Transform parent, int siblingIndex)
         {

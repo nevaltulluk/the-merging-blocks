@@ -20,8 +20,11 @@ namespace MergingBlocks.Services.Progress
         public int FreshTrayCount;
         public bool StarterPowerupsGiven;
 
+        // Coins; a save from before gold reads as 0.
+        public int Gold;
+
         public override string ToString() =>
             $"CurrentLevel: {CurrentLevel}, SoundOff: {SoundOff}, HapticsOff: {HapticsOff}, " +
-            $"Hints: {HintCount}, FreshTrays: {FreshTrayCount}";
+            $"Hints: {HintCount}, FreshTrays: {FreshTrayCount}, Gold: {Gold}";
     }
 }

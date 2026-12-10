@@ -134,6 +134,40 @@ namespace MergingBlocks.Services.Progress
             PowerupsChanged?.Invoke();
         }
 
+        public event Action GoldChanged;
+
+        public int Gold => Mathf.Max(0, _data.Gold);
+
+        public void AddGold(int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            // Saturating, so a very long session of free packs cannot wrap the balance negative.
+            _data.Gold = (int)Math.Min(int.MaxValue, (long)Gold + amount);
+            Save();
+            GoldChanged?.Invoke();
+        }
+
+        public bool TrySpendGold(int amount)
+        {
+            if (amount < 0 || amount > Gold)
+            {
+                return false;
+            }
+
+            if (amount > 0)
+            {
+                _data.Gold = Gold - amount;
+                Save();
+                GoldChanged?.Invoke();
+            }
+
+            return true;
+        }
+
         public bool Save() => _files.TryWrite(FileType.Json, _path, _data);
     }
 }
