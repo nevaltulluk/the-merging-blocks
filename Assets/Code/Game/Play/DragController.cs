@@ -16,7 +16,7 @@ namespace MergingBlocks.Game.Play
     public sealed class DragController : ITickable
     {
         // The dragged jelly floats this many cells above the finger, so the finger does not hide it.
-        private const float LiftInCells = 0.9f;
+        private const float LiftInCells = 1.3f;
         private const float GrowSeconds = 0.12f;
 
         private readonly Camera _camera;
@@ -108,6 +108,7 @@ namespace MergingBlocks.Game.Play
             if (_column >= 0 && _game.CanDrop(_slot, _column) && _game.TryGetLanding(_column, out Cell cell))
             {
                 _board.ShowLanding(cell, _view.Jelly);
+                _board.ShowBeam(cell, position.y - _view.Size * 0.5f);
             }
             else
             {

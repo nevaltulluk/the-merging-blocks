@@ -121,20 +121,31 @@ namespace MergingBlocks.Game.Feel
             float cell = _board.Layout.CellSize;
             float scale = _feel.ParticleSize * cell / Mathf.Max(0.01f, _feel.Particle.bounds.size.x);
             float seconds = _feel.BurstSeconds;
+            float drag = _feel.BurstDrag;
+            float gravity = _feel.BurstGravity * cell;
             for (int i = 0; i < _feel.BurstCount; i++)
             {
                 SpriteRenderer dot = TakeParticle();
                 dot.color = color;
                 dot.transform.position = position;
-                dot.transform.localScale = Vector3.one * scale * Random.Range(0.7f, 1.2f);
+                dot.transform.localScale = Vector3.one * scale * Random.Range(0.5f, 1.25f);
 
-                float angle = (i + Random.Range(-0.3f, 0.3f)) * Mathf.PI * 2f / _feel.BurstCount;
-                Vector3 direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                Vector3 target = position + direction * _feel.BurstRadius * cell * Random.Range(0.6f, 1f);
+                // Out in a ring, a little more upward than down, fast at first and slowed by drag
+                // (so it would stop after BurstRadius cells), while gravity pulls it down.
+                float angle = (i + Random.Range(-0.35f, 0.35f)) * Mathf.PI * 2f / _feel.BurstCount;
+                Vector3 direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle) + 0.35f, 0f).normalized;
+                Vector3 velocity = direction * _feel.BurstRadius * cell * drag * Random.Range(0.55f, 1f);
+                Transform transform = dot.transform;
 
                 DOTween.Sequence()
-                    .Join(dot.transform.DOMove(target, seconds).SetEase(Ease.OutCubic))
-                    .Join(dot.transform.DOScale(0f, seconds).SetEase(Ease.InQuad))
+                    .Join(DOVirtual.Float(0f, seconds, seconds, t =>
+                    {
+                        // Linear drag with gravity, solved exactly, so the frame rate does not matter.
+                        float slowed = (1f - Mathf.Exp(-drag * t)) / drag;
+                        float fall = gravity * (t - slowed) / drag;
+                        transform.position = position + velocity * slowed + Vector3.down * fall;
+                    }).SetEase(Ease.Linear))
+                    .Join(transform.DOScale(0f, seconds).SetEase(Ease.InQuad))
                     .OnComplete(() => ReturnParticle(dot))
                     .SetLink(dot.gameObject);
             }

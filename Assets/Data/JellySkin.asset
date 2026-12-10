@@ -31,7 +31,7 @@ MonoBehaviour:
   - {r: 1, g: 0.36, b: 0.72, a: 1}
   _boardColor: {r: 0, g: 0.2156863, b: 0.6117647, a: 1}
   _cellColor: {r: 0.0352941, g: 0.1411765, b: 0.3294118, a: 1}
-  _highlightColor: {r: 1, g: 1, b: 1, a: 0.35}
+  _highlightColor: {r: 1, g: 1, b: 1, a: 0.18}
   _jellyBaseColor: {r: 0.07, g: 0.06, b: 0.11, a: 0.6}
   _ghostAlpha: 0.45
   _shadowColor: {r: 0, g: 0, b: 0, a: 0.3}

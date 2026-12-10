@@ -51,7 +51,15 @@ namespace MergingBlocks.Game.Play
 
         [SerializeField] private Color _boardColor = new Color(0.22f, 0.21f, 0.31f);
         [SerializeField] private Color _cellColor = new Color(0.16f, 0.15f, 0.22f);
-        [SerializeField] private Color _highlightColor = new Color(1f, 1f, 1f, 0.35f);
+        [SerializeField] private Color _highlightColor = new Color(1f, 1f, 1f, 0.18f);
+
+        [Tooltip("Border drawn around the cell a dragged jelly would land on.")]
+        [SerializeField] private Color _landingRingColor = Color.white;
+        [Tooltip("Width of that border, as a fraction of a cell.")]
+        [SerializeField, Range(0.005f, 0.1f)] private float _landingRingWidth = 0.03f;
+        [Tooltip("Beam from the dragged jelly down to its landing cell; strongest at the bottom.")]
+        [SerializeField] private Color _beamColor = new Color(1f, 1f, 1f, 0.22f);
+        [SerializeField, Range(0.1f, 1f)] private float _beamWidth = 0.86f;
         [SerializeField] private Color _jellyBaseColor = new Color(0.07f, 0.06f, 0.11f, 0.6f);
         [SerializeField, Range(0f, 1f)] private float _ghostAlpha = 0.45f;
         [SerializeField] private Color _shadowColor = new Color(0f, 0f, 0f, 0.3f);
@@ -75,10 +83,13 @@ namespace MergingBlocks.Game.Play
         [Header("Squash and stretch (fraction of the size)")]
         [SerializeField, Range(0f, 0.4f)] private float _pickupSquash = 0.14f;
         [SerializeField, Range(0f, 0.4f)] private float _dropStretch = 0.12f;
-        [SerializeField, Range(0f, 0.4f)] private float _landSquash = 0.2f;
+        [SerializeField, Range(0f, 0.4f)] private float _landSquash = 0.1f;
         [SerializeField, Range(0f, 0.4f)] private float _fallStretch = 0.08f;
         [SerializeField, Range(0f, 0.4f)] private float _fallSquash = 0.14f;
-        [SerializeField] private float _squashSeconds = 0.32f;
+
+        [Tooltip("How far a matched piece stretches toward the piece it matched before it pops.")]
+        [SerializeField, Range(0f, 0.5f)] private float _mergeStretch = 0.22f;
+        [SerializeField] private float _squashSeconds = 0.22f;
 
         public Sprite RoundedSquare => _roundedSquare;
         public Sprite JellyBody => _jellyBody != null ? _jellyBody : _roundedSquare;
@@ -97,6 +108,10 @@ namespace MergingBlocks.Game.Play
         public Color BoardColor => _boardColor;
         public Color CellColor => _cellColor;
         public Color HighlightColor => _highlightColor;
+        public Color LandingRingColor => _landingRingColor;
+        public float LandingRingWidth => _landingRingWidth;
+        public Color BeamColor => _beamColor;
+        public float BeamWidth => _beamWidth;
         public Color JellyBaseColor => _jellyBaseColor;
         public float GhostAlpha => _ghostAlpha;
 
@@ -116,6 +131,7 @@ namespace MergingBlocks.Game.Play
         public float LandSquash => _landSquash;
         public float FallStretch => _fallStretch;
         public float FallSquash => _fallSquash;
+        public float MergeStretch => _mergeStretch;
         public float SquashSeconds => _squashSeconds;
 
 #if UNITY_EDITOR
