@@ -29,6 +29,9 @@ namespace MergingBlocks.Game.UI
         [Header("Look")]
         [SerializeField] private Color _onColor = new Color(0.38f, 0.82f, 0.16f);
         [SerializeField] private Color _offColor = new Color(0.62f, 0.6f, 0.58f);
+        // The On/Off label's look for each toggle colour, so its outline matches the toggle.
+        [SerializeField] private TextStyle _onStyle;
+        [SerializeField] private TextStyle _offStyle;
         [SerializeField] private float _openSeconds = 0.3f;
 
         private IUserDataStore _store;
@@ -107,6 +110,7 @@ namespace MergingBlocks.Game.UI
         {
             background.color = on ? _onColor : _offColor;
             state.text = on ? "On" : "Off";
+            (on ? _onStyle : _offStyle).ApplyTo(state);
         }
     }
 }

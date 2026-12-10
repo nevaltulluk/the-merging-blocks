@@ -14,6 +14,9 @@ namespace MergingBlocks.Game.Play
     // previous ones left.
     public sealed class JellyView : MonoBehaviour
     {
+        private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
+        private MaterialPropertyBlock _pieceProperties;
+
         private const int ShadowOrder = 0;
         private const int BaseOrder = 1;
         private const int PieceOrder = 2;
@@ -46,10 +49,15 @@ namespace MergingBlocks.Game.Play
             {
                 _pieces[i].sprite = skin.JellyBody;
                 _pieces[i].drawMode = SpriteDrawMode.Sliced;
+                if (skin.JellyMaterial != null)
+                {
+                    _pieces[i].sharedMaterial = skin.JellyMaterial;
+                }
                 _shines[i] = CreateRenderer("Shine", _pieces[i].transform, skin.JellyShine);
                 _shines[i].gameObject.SetActive(skin.JellyShine != null);
             }
         }
+
 
         private static SpriteRenderer CreateRenderer(string name, Transform parent, Sprite sprite)
         {
@@ -105,6 +113,7 @@ namespace MergingBlocks.Game.Play
                 _shines[i].sortingOrder = order + ShineOrder;
             }
         }
+
 
         // For the ghost preview on the board.
         public void SetAlpha(float alpha)
@@ -224,6 +233,15 @@ namespace MergingBlocks.Game.Play
         {
             _pieces[index].size = size;
             _shines[index].size = size;
+
+            if (_skin.JellyMaterial != null)
+            {
+                // Reuse the block and preserve SpriteRenderer properties. No per-piece material instances.
+                _pieceProperties ??= new MaterialPropertyBlock();
+                _pieces[index].GetPropertyBlock(_pieceProperties);
+                _pieceProperties.SetVector(PieceSizeId, new Vector4(size.x, size.y, 0f, 0f));
+                _pieces[index].SetPropertyBlock(_pieceProperties);
+            }
         }
 
         private int IndexOf(JellyColor color)

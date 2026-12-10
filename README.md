@@ -259,6 +259,24 @@ so older saves keep both on) and applied app-wide by `SettingsApplier`: sound th
 `AudioListener.volume`, haptics through `Haptics.Enabled`. While any panel is open, a press on it never
 reaches the board: `DragController` ignores presses that land on UI.
 
+### Powerups
+
+Two round icon buttons (a lightbulb and refresh arrows) sit just above the tray, each with a red badge showing how many the player holds (hidden at 0). Neither changes the rules:
+
+- **Hint** shows the tray jelly and column that blast the most right now (landing preview plus a
+  bounce on the jelly). If nothing in the tray can blast, the button shakes and nothing is spent.
+- **Fresh Tray** swaps the jellies still in the tray for new ones, made by the same slot rules for the
+  board as it is now, each different from the one it replaces. Empty slots stay empty and it is not
+  a move.
+
+They are earned by clearing a level for the first time (replays and saved level files give nothing):
+odd levels give a Hint, even levels a Fresh Tray, every fifth level one of each. New players start
+with one of each, and the player can hold at most 9 of each. Counts are saved with progress
+(`HintCount`, `FreshTrayCount`). The rules live in `PowerupRewards`; the buttons are added to
+GameScene with **Window > Merging Blocks > Add Powerup Buttons**, which also gives the result card's
+buttons the chunky play-button shape and draws the round back and settings icons at their real size.
+It is safe to run again.
+
 ### Save data
 
 Progress and settings are written as JSON to `Application.persistentDataPath`. In the editor it goes to

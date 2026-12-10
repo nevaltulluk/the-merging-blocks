@@ -36,6 +36,13 @@ namespace MergingBlocks.Game.Scopes
             builder.RegisterComponentInHierarchy<TrayView>();
             builder.RegisterComponentInHierarchy<SettingsView>();
 
+            // Optional, so the scene still runs before Window > Merging Blocks > Add Powerup Buttons.
+            PowerupBarView powerups = FindAnyObjectByType<PowerupBarView>(FindObjectsInactive.Include);
+            if (powerups != null)
+            {
+                builder.RegisterComponent(powerups);
+            }
+
             builder.RegisterEntryPoint<GamePresenter>().AsSelf();
             builder.RegisterEntryPoint<DragController>().AsSelf();
         }

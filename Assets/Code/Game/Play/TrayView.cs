@@ -63,10 +63,44 @@ namespace MergingBlocks.Game.Play
             }
         }
 
-        // The slot holding a jelly under this world point, or -1.
+        // Fresh Tray: the shown jellies shrink away and the tray's new ones pop in where they were.
+        public void Replace(JellyTray tray)
+        {
+            for (int slot = 0; slot < JellyTray.SlotCount; slot++)
+            {
+                JellyView old = _views[slot];
+                if (old == null)
+                {
+                    continue;
+                }
+
+                _views[slot] = null;
+                old.transform.DOKill();
+                old.transform.DOScale(0f, _skin.TrayPopSeconds * 0.5f).SetEase(Ease.InBack)
+                    .OnComplete(() => _board.Release(old))
+                    .SetLink(old.gameObject);
+            }
+
+            Show(tray);
+        }
+
+        // Hint: the jelly in this slot bounces to draw the eye.
+        public void Nudge(int slot)
+        {
+            JellyView view = _views[slot];
+            if (view == null)
+            {
+                return;
+            }
+
+            view.transform.DOComplete();
+            view.transform.DOPunchScale(Vector3.one * 0.25f, 0.6f, 6, 0.6f).SetLoops(2).SetLink(view.gameObject);
+        }
+
         // Where the jelly in this slot rests.
         public Vector3 SlotPosition(int slot) => _anchors[slot];
 
+        // The slot holding a jelly under this world point, or -1.
         public int SlotAt(Vector2 world)
         {
             int best = -1;

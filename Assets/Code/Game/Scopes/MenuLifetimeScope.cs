@@ -10,7 +10,6 @@ namespace MergingBlocks.Game.Scopes
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterComponentInHierarchy<MainMenuView>();
-            builder.RegisterComponentInHierarchy<LevelPathView>();
             builder.RegisterComponentInHierarchy<SettingsView>();
         }
     }
