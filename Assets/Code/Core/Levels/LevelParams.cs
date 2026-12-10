@@ -28,6 +28,13 @@ namespace MergingBlocks.Core.Levels
         // Chance (0..1) that each jelly in a new set of three is hidden until it is dropped.
         public float HiddenRate;
 
+        // Pieces to blast per color to win: Targets[i] is for color index i + 1, 0 for none. Empty (or
+        // all 0, as in files saved before targets existed) picks targets from the starting board.
+        public int[] Targets;
+
+        // Layers of ice to break to win. 0 asks for every layer the starting board has.
+        public int IceTarget;
+
         public LevelParams()
         {
         }
@@ -67,7 +74,7 @@ namespace MergingBlocks.Core.Levels
         }
 
         public LevelParams Clone() => new LevelParams(Seed, Colors, GridColumns, GridRows, GridFillRate,
-            FrozenJellies, IceLayers, HiddenRate);
+            FrozenJellies, IceLayers, HiddenRate) { Targets = (int[])Targets?.Clone(), IceTarget = IceTarget };
 
         public override string ToString()
         {

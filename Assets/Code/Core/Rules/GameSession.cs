@@ -14,16 +14,21 @@ namespace MergingBlocks.Core.Rules
     // One round of a level: the board, the tray of three jellies and the moves played on them. The
     // view asks it what is allowed, tells it what the player did, and animates the record it gets back.
     //
-    // Won: the board has no jellies left. Lost: no column can take a jelly (every cell is taken, or
+    // Won: every target of the level's goal is reached, or the board has no jellies left. Lost: no column can take a jelly (every cell is taken, or
     // frozen jellies block the tops of the columns that still have holes).
     public sealed class GameSession
     {
         private readonly MoveResolver _resolver = new MoveResolver();
         private readonly bool _refillOnPlay;
+        private MoveRecord _goalRecord;
 
-        public GameSession(Board board, int colors, int seed, bool refillOnPlay = true, float hiddenRate = 0f)
+        // goal, when given, wins the level once its targets are reached; without one only clearing the
+        // board does.
+        public GameSession(Board board, int colors, int seed, bool refillOnPlay = true, float hiddenRate = 0f,
+            LevelGoal goal = null)
         {
             _refillOnPlay = refillOnPlay;
+            Goal = goal;
             Board = board ?? throw new ArgumentNullException(nameof(board));
 
             // Its own stream, so the offers do not shift if the level generator's use of the seed does.
@@ -38,6 +43,7 @@ namespace MergingBlocks.Core.Rules
         }
 
         public Board Board { get; }
+        public LevelGoal Goal { get; }
         public JellyTray Tray { get; }
         public GameState State { get; private set; }
         public int Moves { get; private set; }
@@ -66,7 +72,13 @@ namespace MergingBlocks.Core.Rules
             }
 
             Jelly jelly = Tray.Take(slot);
+            if (record == null && Goal != null)
+            {
+                record = _goalRecord ??= new MoveRecord();
+            }
+
             MoveStats stats = _resolver.Drop(Board, column, jelly, record);
+            Goal?.Count(record);
             Moves++;
 
             UpdateState();
@@ -135,7 +147,7 @@ namespace MergingBlocks.Core.Rules
 
         private void UpdateState()
         {
-            if (Board.IsCleared)
+            if (Board.IsCleared || (Goal != null && Goal.IsMet))
             {
                 State = GameState.Won;
             }

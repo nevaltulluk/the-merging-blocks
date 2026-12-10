@@ -28,6 +28,7 @@ namespace MergingBlocks.Game.Feel
         private AudioSource[] _voices;
         private int _nextVoice;
         private int _popsThisRound;
+        private int _shakesThisMove;
 
         private TextMeshPro _combo;
         private Sequence _comboTween;
@@ -52,6 +53,11 @@ namespace MergingBlocks.Game.Feel
         public void RoundStarted(int round, int blasts)
         {
             _popsThisRound = 0;
+            if (round == 0)
+            {
+                _shakesThisMove = 0;
+            }
+
             int chain = round + 1;
             if (chain >= 2)
             {
@@ -202,7 +208,11 @@ namespace MergingBlocks.Game.Feel
 
             _shake?.Kill();
             camera.position = _cameraHome;
-            float strength = Mathf.Min(_feel.ShakeMaxStrength, _feel.ShakeStrength * (chain - _feel.ShakeFromChain + 1));
+            // Grows gently with the chain up to a low cap, and each further shake in the same move is
+            // weaker than the last, so a 5- or 6-link chain eases off instead of rattling the board.
+            float grown = _feel.ShakeStrength * (1f + _feel.ShakeGrowth * (chain - _feel.ShakeFromChain));
+            float strength = Mathf.Min(_feel.ShakeMaxStrength, grown)
+                             * Mathf.Pow(_feel.ShakeRepeatFalloff, _shakesThisMove++);
             Vector3 home = _cameraHome;
             _shake = camera.DOShakePosition(_feel.ShakeSeconds, new Vector3(strength, strength, 0f), 18, 90f, false, true)
                 .OnKill(() => camera.position = home)

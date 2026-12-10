@@ -44,7 +44,9 @@ MonoBehaviour:
   _comboSeconds: 0.9
   _shakeFromChain: 3
   _shakeStrength: 0.1
-  _shakeMaxStrength: 0.35
-  _shakeSeconds: 0.3
+  _shakeGrowth: 0.4
+  _shakeMaxStrength: 0.16
+  _shakeRepeatFalloff: 0.6
+  _shakeSeconds: 0.25
   _haptics: 1
   _hapticsFromChain: 3

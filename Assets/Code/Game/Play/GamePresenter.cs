@@ -24,6 +24,11 @@ namespace MergingBlocks.Game.Play
         private const float HeaderHeight = 3.6f;
         private const float TrayHeight = 3.4f;
         private const float BottomMargin = 0.5f;
+
+        // Band under the tray kept clear for the powerup buttons, which GameScene anchors to the bottom
+        // of the canvas at this height (1.4 units = 140 reference pixels).
+        private const float PowerupBarHeight = 1.4f;
+        private const float PowerupTrayGap = 0.3f;
         private const float SideMargin = 0.5f;
         private const float BoardTrayGap = 0.6f;
         private const float MaxCellSize = 1.6f;
@@ -74,7 +79,7 @@ namespace MergingBlocks.Game.Play
 
             // The next set of three is made here, while the move animates, not inside Play.
             _session = new GameSession(board, level.Params.Colors, level.Params.Seed, refillOnPlay: false,
-                hiddenRate: level.Params.HiddenRate);
+                hiddenRate: level.Params.HiddenRate, goal: LevelGoal.For(level.Params.Targets, level.Params.IceTarget, board));
 
             float halfHeight = _camera.orthographicSize;
             float halfWidth = halfHeight * _camera.aspect;
@@ -93,14 +98,15 @@ namespace MergingBlocks.Game.Play
             float bottom = center.y - halfHeight + BottomMargin + insetBottom;
             float top = center.y + halfHeight - HeaderHeight - insetTop;
 
-            Rect trayArea = new Rect(left, bottom, width, TrayHeight);
+            float trayBottom = bottom + PowerupBarHeight + PowerupTrayGap;
+            Rect trayArea = new Rect(left, trayBottom, width, TrayHeight);
             float boardBottom = trayArea.yMax + BoardTrayGap;
             Rect boardArea = new Rect(left, boardBottom, width, top - boardBottom);
 
             _board.Build(board, new BoardLayout(board.Columns, board.Rows, boardArea, MaxCellSize), _skin);
             _tray.Build(trayArea, _board, _skin);
             _tray.Show(_session.Tray);
-            _screen.Show(_session.State, _session.Moves);
+            _screen.Show(_session.State, _session.Moves, _session.Goal);
         }
 
         // Can the jelly in this slot go into this column right now?
@@ -199,7 +205,7 @@ namespace MergingBlocks.Game.Play
                 _feel.LevelEnded(_session.State == GameState.Won);
             }
 
-            _screen.Show(_session.State, _session.Moves);
+            _screen.Show(_session.State, _session.Moves, _session.Goal);
         }
     }
 }

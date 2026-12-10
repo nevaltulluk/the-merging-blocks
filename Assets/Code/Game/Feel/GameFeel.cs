@@ -55,11 +55,15 @@ namespace MergingBlocks.Game.Feel
         [SerializeField] private float _comboSeconds = 0.9f;
 
         [Header("Camera shake")]
-        [Tooltip("Chains this long or longer shake the camera, harder with each further link.")]
+        [Tooltip("Chains this long or longer shake the camera, a little harder with each further link.")]
         [SerializeField, Min(1)] private int _shakeFromChain = 3;
         [SerializeField] private float _shakeStrength = 0.1f;
-        [SerializeField] private float _shakeMaxStrength = 0.35f;
-        [SerializeField] private float _shakeSeconds = 0.3f;
+        [Tooltip("Extra strength per link past the first shake, as a share of Shake Strength.")]
+        [SerializeField, Range(0f, 1f)] private float _shakeGrowth = 0.4f;
+        [SerializeField] private float _shakeMaxStrength = 0.16f;
+        [Tooltip("Each further shake in the same move is scaled by this, so long chains settle down instead of rattling.")]
+        [SerializeField, Range(0f, 1f)] private float _shakeRepeatFalloff = 0.6f;
+        [SerializeField] private float _shakeSeconds = 0.25f;
 
         [Header("Haptics (phones only)")]
         [SerializeField] private bool _haptics = true;
@@ -92,7 +96,9 @@ namespace MergingBlocks.Game.Feel
 
         public int ShakeFromChain => _shakeFromChain;
         public float ShakeStrength => _shakeStrength;
+        public float ShakeGrowth => _shakeGrowth;
         public float ShakeMaxStrength => _shakeMaxStrength;
+        public float ShakeRepeatFalloff => _shakeRepeatFalloff;
         public float ShakeSeconds => _shakeSeconds;
 
         public bool Haptics => _haptics;
