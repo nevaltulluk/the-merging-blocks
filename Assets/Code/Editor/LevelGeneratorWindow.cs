@@ -85,6 +85,9 @@ namespace MergingBlocks.Editor
             _params.GridColumns = EditorGUILayout.IntSlider("Columns", _params.GridColumns, LevelParams.MinGridSize, 10);
             _params.GridRows = EditorGUILayout.IntSlider("Rows", _params.GridRows, LevelParams.MinGridSize, 12);
             _params.GridFillRate = EditorGUILayout.Slider("Fill Rate", _params.GridFillRate, 0f, 1f);
+            _params.FrozenJellies = EditorGUILayout.IntSlider("Frozen Jellies", _params.FrozenJellies, 0,
+                LevelGenerator.JellyCountFor(_params));
+            _params.IceLayers = EditorGUILayout.IntSlider("Ice Layers", _params.IceLayersOrDefault, 1, Board.MaxIce);
             _name = EditorGUILayout.TextField("Name", _name);
         }
 

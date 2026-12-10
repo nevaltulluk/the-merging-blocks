@@ -13,7 +13,11 @@ namespace MergingBlocks.Core.Rules
     //      both jellies. All matches in a round blast together.
     //   2. Color Expand. A jelly with every piece blasted is removed; any other blasted jelly fills its
     //      holes with its remaining colors (JellyExpander has the priority rule).
-    //   3. Gravity. Jellies above an empty cell fall to the bottom of their column.
+    //   3. Ice. A frozen jelly next to any jelly that blasted loses one layer of ice (at most one per
+    //      round). Frozen jellies never match, so they never blast; once thawed they are checked
+    //      like any changed jelly.
+    //   4. Gravity. Jellies above an empty cell fall until they rest on a jelly or the bottom.
+    //      Frozen jellies stay where they are, so a column falls in stretches between them.
     // Jellies that expanded or fell are the ones checked in the next round. A round only starts when
     // something blasted, and every blast removes at least one piece, so the chain always ends.
     //
@@ -24,6 +28,8 @@ namespace MergingBlocks.Core.Rules
     {
         private QuarterMask[] _blastMasks = Array.Empty<QuarterMask>();
         private bool[] _changed = Array.Empty<bool>();
+        private bool[] _cracked = Array.Empty<bool>();
+        private readonly List<Cell> _crackedCells = new List<Cell>();
         private readonly List<Cell> _check = new List<Cell>();
         private readonly List<Cell> _blasted = new List<Cell>();
 
@@ -53,6 +59,7 @@ namespace MergingBlocks.Core.Rules
             int blasts = 0;
             int cleared = 0;
             int rounds = 0;
+            int cracks = 0;
 
             _check.Clear();
             _check.Add(placed);
@@ -68,11 +75,12 @@ namespace MergingBlocks.Core.Rules
                 rounds++;
                 ResolveRound round = record?.NextRound();
                 ApplyBlasts(board, round, ref blasts, ref cleared);
+                ApplyCracks(board, round, ref cracks);
                 ApplyGravity(board, round);
                 CollectChanged(board);
             }
 
-            return new MoveStats(blasts, cleared, rounds);
+            return new MoveStats(blasts, cleared, rounds, cracks);
         }
 
         // Marks, for every jelly in _check and the neighbours it touches, the pieces that blast.
@@ -81,7 +89,7 @@ namespace MergingBlocks.Core.Rules
             _blasted.Clear();
             foreach (Cell cell in _check)
             {
-                if (!board.HasJelly(cell))
+                if (!board.IsLive(cell))
                 {
                     continue;
                 }
@@ -90,7 +98,7 @@ namespace MergingBlocks.Core.Rules
                 foreach (Direction side in Directions.All)
                 {
                     Cell next = cell.Step(side);
-                    if (!board.HasJelly(next))
+                    if (!board.IsLive(next))
                     {
                         continue;
                     }
@@ -174,8 +182,55 @@ namespace MergingBlocks.Core.Rules
             }
         }
 
-        // Compacts every column downward, keeping the order of the jellies in it. A jelly that moves
-        // takes its changed flag along and is marked changed itself.
+        // Every frozen jelly next to a cell that blasted this round loses one layer. One that thaws is
+        // marked changed, so the next round checks it for matches.
+        private void ApplyCracks(Board board, ResolveRound round, ref int cracks)
+        {
+            if (board.FrozenCount == 0)
+            {
+                return;
+            }
+
+            foreach (Cell cell in _blasted)
+            {
+                foreach (Direction side in Directions.All)
+                {
+                    Cell next = cell.Step(side);
+                    if (!board.IsFrozen(next))
+                    {
+                        continue;
+                    }
+
+                    int index = Index(board, next);
+                    if (_cracked[index])
+                    {
+                        continue;
+                    }
+
+                    _cracked[index] = true;
+                    _crackedCells.Add(next);
+                    int left = board.IceAt(next) - 1;
+                    board.SetIce(next, left);
+                    cracks++;
+                    round?.Cracks.Add(new IceCrack(next, left));
+                    if (left == 0)
+                    {
+                        _changed[index] = true;
+                    }
+                }
+            }
+
+            foreach (Cell cell in _crackedCells)
+            {
+                _cracked[Index(board, cell)] = false;
+            }
+
+            _crackedCells.Clear();
+        }
+
+        // Compacts every column downward, keeping the order of the jellies in it. A frozen jelly does
+        // not move and the jellies above it land on it. A jelly that moves takes its changed flag
+        // along and is marked changed itself.
         private void ApplyGravity(Board board, ResolveRound round)
         {
             for (int x = 0; x < board.Columns; x++)
@@ -186,6 +241,12 @@ namespace MergingBlocks.Core.Rules
                     Cell from = new Cell(x, y);
                     if (!board.HasJelly(from))
                     {
+                        continue;
+                    }
+
+                    if (board.IsFrozen(from))
+                    {
+                        landing = y + 1;
                         continue;
                     }
 
@@ -230,6 +291,7 @@ namespace MergingBlocks.Core.Rules
             {
                 _blastMasks = new QuarterMask[board.CellCount];
                 _changed = new bool[board.CellCount];
+                _cracked = new bool[board.CellCount];
             }
         }
 

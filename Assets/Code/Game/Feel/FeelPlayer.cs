@@ -81,6 +81,17 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
+        // Ice shards fly like a pop; the last layer breaking sounds like one, a bit higher.
+        public void Cracked(Vector3 position, Color color, bool thawed)
+        {
+            color.a = 1f;
+            Burst(position, color);
+            if (thawed && _popsThisRound++ < PopsPerRound)
+            {
+                Play(_feel.Pop, 1.4f);
+            }
+        }
+
         public void LevelEnded(bool won)
         {
             Play(won ? _feel.Win : _feel.Lose, 1f);

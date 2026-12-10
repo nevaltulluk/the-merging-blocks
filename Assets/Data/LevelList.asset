@@ -33,6 +33,8 @@ MonoBehaviour:
     GridColumns: 5
     GridRows: 6
     GridFillRate: 0.4
+    FrozenJellies: 2
+    IceLayers: 1
   - Seed: 5002
     Colors: 4
     GridColumns: 5
@@ -48,11 +50,13 @@ MonoBehaviour:
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.45
-  - Seed: 8061
+  - Seed: 8066
     Colors: 5
     GridColumns: 6
     GridRows: 8
     GridFillRate: 0.5
+    FrozenJellies: 4
+    IceLayers: 2
   - Seed: 9000
     Colors: 5
     GridColumns: 6

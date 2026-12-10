@@ -68,6 +68,7 @@ namespace MergingBlocks.Game.Play
                     if (board.HasJelly(at))
                     {
                         JellyView view = Spawn(board.Get(at), layout.CellSize);
+                        view.SetIce(board.IceAt(at));
                         view.transform.position = layout.CellCenter(at);
                         view.SetSortingOrder(JellyOrder);
                         _views[Index(at)] = view;
@@ -242,7 +243,23 @@ namespace MergingBlocks.Game.Play
                 sequence.Insert(afterBlast, ViewAt(expand.Cell).ExpandTo(expand.After));
             }
 
-            float afterExpand = afterBlast + _skin.ExpandSeconds;
+            // Ice cracks as the blasts next to it pop.
+            float crackAt = start + _skin.BlastSeconds * 0.5f;
+            foreach (IceCrack crack in round.Cracks)
+            {
+                JellyView view = ViewAt(crack.Cell);
+                sequence.Insert(crackAt, view.Crack(crack.LayersLeft));
+                if (effects != null)
+                {
+                    Vector3 position = Layout.CellCenter(crack.Cell);
+                    Color color = _skin.IceColor(crack.LayersLeft + 1);
+                    bool thawed = crack.LayersLeft == 0;
+                    sequence.InsertCallback(crackAt, () => effects.Cracked(position, color, thawed));
+                }
+            }
+
+            float afterCracks = round.Cracks.Count > 0 ? crackAt + _skin.CrackSeconds : 0f;
+            float afterExpand = Mathf.Max(afterBlast + _skin.ExpandSeconds, afterCracks);
             float end = afterExpand;
             float firstLanding = float.MaxValue;
             foreach (JellyFall fall in round.Falls)
