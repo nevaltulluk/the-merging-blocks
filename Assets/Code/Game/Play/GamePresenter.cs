@@ -6,6 +6,7 @@ using MergingBlocks.Core.Model;
 using MergingBlocks.Core.Rules;
 using MergingBlocks.Game.Feel;
 using MergingBlocks.Game.Level;
+using MergingBlocks.Game.UI;
 using MergingBlocks.Services.Powerups;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
@@ -78,10 +79,19 @@ namespace MergingBlocks.Game.Play
             float halfHeight = _camera.orthographicSize;
             float halfWidth = halfHeight * _camera.aspect;
             Vector2 center = _camera.transform.position;
-            float left = center.x - halfWidth + SideMargin;
-            float width = (halfWidth - SideMargin) * 2f;
-            float bottom = center.y - halfHeight + BottomMargin;
-            float top = center.y + halfHeight - HeaderHeight;
+
+            // The UI sits inside the screen's safe area (see SafeArea), so the board keeps clear of the
+            // same notch and home-indicator insets, converted from viewport share to world units.
+            Rect safe = SafeArea.Normalized;
+            float insetLeft = safe.xMin * halfWidth * 2f;
+            float insetRight = (1f - safe.xMax) * halfWidth * 2f;
+            float insetBottom = safe.yMin * halfHeight * 2f;
+            float insetTop = (1f - safe.yMax) * halfHeight * 2f;
+
+            float left = center.x - halfWidth + SideMargin + insetLeft;
+            float width = halfWidth * 2f - SideMargin * 2f - insetLeft - insetRight;
+            float bottom = center.y - halfHeight + BottomMargin + insetBottom;
+            float top = center.y + halfHeight - HeaderHeight - insetTop;
 
             Rect trayArea = new Rect(left, bottom, width, TrayHeight);
             float boardBottom = trayArea.yMax + BoardTrayGap;
