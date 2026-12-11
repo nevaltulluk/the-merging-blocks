@@ -23,6 +23,9 @@ namespace MergingBlocks.Tests.PlayMode
         private const float Timeout = 10f;
         private const int HoldTicks = 200;
 
+        private readonly System.Collections.Generic.List<InputDevice> _silenced =
+            new System.Collections.Generic.List<InputDevice>();
+
         private Mouse _mouse;
         private Camera _camera;
         private GamePresenter _game;
@@ -41,6 +44,17 @@ namespace MergingBlocks.Tests.PlayMode
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+            // All input goes to the game now, so a real mouse or trackpad touched mid-test would become
+            // Pointer.current and drop or move the drag. Only the virtual mouse may point.
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                if (device is Pointer && device.enabled)
+                {
+                    InputSystem.DisableDevice(device);
+                    _silenced.Add(device);
+                }
+            }
 
             _mouse = InputSystem.AddDevice<Mouse>();
             _mouse.MakeCurrent();
@@ -63,6 +77,16 @@ namespace MergingBlocks.Tests.PlayMode
             {
                 InputSystem.RemoveDevice(_mouse);
             }
+
+            foreach (InputDevice device in _silenced)
+            {
+                if (device.added)
+                {
+                    InputSystem.EnableDevice(device);
+                }
+            }
+
+            _silenced.Clear();
 
             InputSystem.settings.editorInputBehaviorInPlayMode = _focusBehaviour;
             InputSystem.settings.backgroundBehavior = _backgroundBehaviour;
