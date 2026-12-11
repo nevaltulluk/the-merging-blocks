@@ -9,53 +9,61 @@ using UnityEngine.UI;
 
 namespace MergingBlocks.Game.Menu
 {
-    // The mock shop: a popup listing ShopCatalog's packages, each with a FREE button that gives it at
-    // once, and the player's gold at the top. Built at runtime from a copy of the settings panel (dim,
-    // card, title, rows and close button), so it shares that look without a prefab of its own.
+    // The full-screen shop, laid out in Prefabs/UI/ShopPage. Every card is authored in the prefab with
+    // a ShopOfferCard naming its ShopCatalog package; this only wires the buttons, shows the balance,
+    // and scales the offers to fit the screen's width. What a package gives stays ShopCatalog's job.
     public sealed class ShopView : MonoBehaviour
     {
-        private const float CardHeight = 1400f;
-        private const float TitleY = 600f;
-        private const float GoldY = 485f;
-        private const float FirstRowY = 330f;
-        private const float RowStep = 145f;
-        private const float NoteY = -400f;
-        private const float CloseY = -560f;
-        private const float LabelX = -105f;
-        private const float LabelWidth = 470f;
-        private const float BuyX = 230f;
-        private const float OpenSeconds = 0.3f;
+        [SerializeField] private CanvasGroup _group;
+        [SerializeField] private Button _back;
+        [SerializeField] private TMP_Text _gold;
+        [SerializeField] private ScrollRect _scroll;
+        [Tooltip("The viewport the offers scroll in; the offers are scaled down to fit its width.")]
+        [SerializeField] private RectTransform _viewport;
+        [SerializeField] private RectTransform _content;
+        [SerializeField] private TMP_Text _message;
+        [SerializeField] private ShopOfferCard[] _cards;
 
-        private static readonly Color BuyColor = new Color(0.38f, 0.82f, 0.16f);
-        private static readonly Color GoldColor = new Color32(0xFC, 0xDE, 0x26, 0xFF);
+        [Tooltip("Space kept clear on each side of the offers, in canvas units.")]
+        [SerializeField] private float _sideMargin = 16f;
+        [SerializeField] private float _fadeSeconds = 0.18f;
 
-        private readonly List<Button> _buyButtons = new List<Button>();
-
+        private readonly List<Button> _wired = new List<Button>();
         private IUserDataStore _store;
-        private CanvasGroup _group;
-        private RectTransform _card;
-        private TMP_Text _gold;
-        private Button _close;
-        private Button _dim;
+        private float _lastWidth = -1f;
 
-        public bool IsOpen => _group != null && _group.gameObject.activeSelf;
+        public bool IsOpen => gameObject.activeSelf;
 
-        // Copies the settings panel under `parent` and turns the copy into the shop. Null when the
-        // template is missing the parts the shop is built from.
-        public static ShopView Create(GameObject settingsPanel, Transform parent, IUserDataStore store)
+        // Makes the shop from its prefab under `parent`, closed.
+        public static ShopView Create(ShopView prefab, Transform parent, IUserDataStore store)
         {
-            GameObject panel = Instantiate(settingsPanel, parent, false);
-            panel.name = "ShopPanel";
-            panel.SetActive(false);
+            ShopView shop = Instantiate(prefab, parent, false);
+            shop.name = prefab.name;
+            shop.Init(store);
+            shop.gameObject.SetActive(false);
+            return shop;
+        }
 
-            ShopView shop = panel.AddComponent<ShopView>();
-            if (!shop.Build(store))
+        private void Init(IUserDataStore store)
+        {
+            _store = store;
+            _back.onClick.AddListener(Close);
+            foreach (ShopOfferCard card in _cards)
             {
-                Destroy(panel);
-                return null;
+                ShopPackage package = Find(card.PackageId);
+                card.gameObject.SetActive(package != null);
+                if (package == null || card.Claim == null)
+                {
+                    continue;
+                }
+
+                Button claim = card.Claim;
+                claim.onClick.AddListener(() => OnBuy(package, claim.transform));
+                _wired.Add(claim);
             }
 
-            return shop;
+            _store.GoldChanged += RefreshGold;
+            RefreshGold();
         }
 
         private void OnDestroy()
@@ -64,181 +72,84 @@ namespace MergingBlocks.Game.Menu
             {
                 _store.GoldChanged -= RefreshGold;
             }
+
+            if (_back != null)
+            {
+                _back.onClick.RemoveListener(Close);
+            }
+
+            foreach (Button button in _wired)
+            {
+                if (button != null)
+                {
+                    button.onClick.RemoveAllListeners();
+                }
+            }
         }
 
         public void Open()
         {
             RefreshGold();
-            _group.gameObject.SetActive(true);
+            gameObject.SetActive(true);
             transform.SetAsLastSibling();
             _group.DOKill();
-            _card.DOKill();
             _group.alpha = 0f;
-            _card.localScale = Vector3.one * 0.85f;
-            _group.DOFade(1f, OpenSeconds * 0.6f).SetLink(gameObject);
-            _card.DOScale(1f, OpenSeconds).SetEase(Ease.OutBack).SetLink(gameObject);
+            _group.DOFade(1f, _fadeSeconds).SetLink(gameObject);
+            Fit();
+            _scroll.StopMovement();
+            _scroll.verticalNormalizedPosition = 1f;
         }
 
         public void Close()
         {
             _group.DOKill();
-            _card.DOKill();
-            _group.gameObject.SetActive(false);
+            _scroll.StopMovement();
+            gameObject.SetActive(false);
         }
 
-        private bool Build(IUserDataStore store)
+        private void LateUpdate()
         {
-            _store = store;
-            _group = GetComponent<CanvasGroup>();
-            _card = Find(transform, "Card") as RectTransform;
-            Transform rowTemplate = Find(transform, "SoundRow");
-            Transform title = Find(transform, "Title");
-            Transform version = Find(transform, "Version");
-            Transform close = Find(transform, "CloseButton");
-            Transform dim = Find(transform, "Dim");
-            if (_group == null || _card == null || rowTemplate == null || title == null || version == null
-                || close == null || dim == null)
+            if (!Mathf.Approximately(_viewport.rect.width, _lastWidth))
             {
-                Debug.LogWarning($"[{nameof(ShopView)}] The settings panel is missing a part the shop needs.");
-                return false;
+                Fit();
             }
-
-            _card.sizeDelta = new Vector2(_card.sizeDelta.x, CardHeight);
-
-            TMP_Text titleText = title.GetComponent<TMP_Text>();
-            titleText.text = "Shop";
-            Move(titleText, TitleY);
-
-            TMP_Text versionText = version.GetComponent<TMP_Text>();
-            _gold = TextCloner.Clone(versionText, _card, "Gold");
-            _gold.color = GoldColor;
-            _gold.enableAutoSizing = false;
-            _gold.fontSize = 64f;
-            Move(_gold, GoldY, 90f);
-
-            TMP_Text note = versionText;
-            note.text = "Test shop: everything is free";
-            Move(note, NoteY);
-
-            _close = close.GetComponent<Button>();
-            _close.onClick.AddListener(Close);
-            ((RectTransform)close).anchoredPosition = new Vector2(0f, CloseY);
-
-            _dim = dim.GetComponent<Button>();
-            if (_dim != null)
-            {
-                _dim.onClick.AddListener(Close);
-            }
-
-            for (int i = 0; i < ShopCatalog.Packages.Count; i++)
-            {
-                AddRow(rowTemplate, ShopCatalog.Packages[i], FirstRowY - RowStep * i);
-            }
-
-            Destroy(rowTemplate.gameObject);
-            Transform haptics = Find(transform, "HapticsRow");
-            if (haptics != null)
-            {
-                Destroy(haptics.gameObject);
-            }
-
-            _store.GoldChanged += RefreshGold;
-            return true;
         }
 
-        private void AddRow(Transform template, ShopPackage package, float y)
+        // The offers are laid out at the prefab's content width; on a narrower screen they shrink as a
+        // whole so no card runs past the edges.
+        private void Fit()
         {
-            Transform row = Instantiate(template, template.parent, false);
-            row.name = $"Package {package.Id}";
-            ((RectTransform)row).anchoredPosition = new Vector2(0f, y);
-
-            TMP_Text label = FindFront(row, "Label");
-            if (label != null)
-            {
-                label.text = Describe(package);
-                label.enableAutoSizing = true;
-                label.fontSizeMin = 24f;
-                label.fontSizeMax = label.fontSize;
-                RectTransform rect = (RectTransform)label.transform;
-                rect.anchoredPosition = new Vector2(LabelX, rect.anchoredPosition.y);
-                rect.sizeDelta = new Vector2(LabelWidth, rect.sizeDelta.y);
-            }
-
-            Transform toggle = Find(row, "Toggle");
-            Button buy = toggle != null ? toggle.GetComponent<Button>() : null;
-            if (buy == null)
-            {
-                return;
-            }
-
-            ((RectTransform)toggle).anchoredPosition = new Vector2(BuyX, 0f);
-            if (toggle.GetComponent<Image>() is Image background)
-            {
-                background.color = BuyColor;
-            }
-
-            TMP_Text state = FindFront(toggle, "State");
-            if (state != null)
-            {
-                state.text = "FREE";
-            }
-
-            buy.onClick.AddListener(() => OnBuy(package, buy.transform));
-            _buyButtons.Add(buy);
+            _lastWidth = _viewport.rect.width;
+            float designWidth = Mathf.Max(1f, _content.sizeDelta.x);
+            float scale = Mathf.Clamp((_lastWidth - _sideMargin * 2f) / designWidth, 0.1f, 1f);
+            _content.localScale = new Vector3(scale, scale, 1f);
         }
 
         private void OnBuy(ShopPackage package, Transform button)
         {
-            ShopCatalog.Buy(package, _store);
+            int boostersAdded = ShopCatalog.Buy(package, _store);
+            if (_message != null)
+            {
+                _message.text = boostersAdded > 0
+                    ? $"Added {package.Gold:N0} gold + {boostersAdded} boosters!"
+                    : $"Added {package.Gold:N0} gold!";
+            }
+
             button.DOKill(true);
-            button.DOPunchScale(Vector3.one * 0.15f, 0.25f, 8, 0.6f).SetLink(button.gameObject);
+            button.DOPunchScale(Vector3.one * 0.07f, 0.22f, 6, 0.6f).SetLink(button.gameObject);
             _gold.transform.DOKill(true);
-            _gold.transform.DOPunchScale(Vector3.one * 0.2f, 0.3f, 6, 0.5f).SetLink(_gold.gameObject);
+            _gold.transform.DOPunchScale(Vector3.one * 0.1f, 0.25f, 6, 0.6f).SetLink(_gold.gameObject);
         }
 
-        private void RefreshGold() => _gold.text = $"{_store.Gold} Gold";
+        private void RefreshGold() => GoldCounter.Show(_gold, _store.Gold);
 
-        private static string Describe(ShopPackage package)
+        private static ShopPackage Find(string id)
         {
-            if (package.Boosters == 0)
+            foreach (ShopPackage package in ShopCatalog.Packages)
             {
-                return $"{package.Gold} Gold";
-            }
-
-            string boosters = package.Boosters == 1 ? "1 Booster" : $"{package.Boosters} Boosters";
-            return package.Gold > 0 ? $"{package.Gold} Gold\n<size=75%>+ {boosters}</size>" : boosters;
-        }
-
-        private static void Move(TMP_Text text, float y, float height = -1f)
-        {
-            RectTransform rect = (RectTransform)text.transform;
-            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
-            if (height > 0f)
-            {
-                rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
-            }
-        }
-
-        // The front text named `name` under root (its back layer shares the name with " Back" added).
-        private static TMP_Text FindFront(Transform root, string name)
-        {
-            Transform found = Find(root, name);
-            return found != null ? found.GetComponent<TMP_Text>() : null;
-        }
-
-        private static Transform Find(Transform root, string name)
-        {
-            if (root.name == name)
-            {
-                return root;
-            }
-
-            foreach (Transform child in root)
-            {
-                Transform found = Find(child, name);
-                if (found != null)
+                if (package.Id == id)
                 {
-                    return found;
+                    return package;
                 }
             }
 

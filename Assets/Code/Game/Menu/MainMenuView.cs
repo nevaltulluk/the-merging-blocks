@@ -10,25 +10,24 @@ using VContainer;
 namespace MergingBlocks.Game.Menu
 {
     // Play the level the player is on, and open the (mock) shop. The shop button and the gold counter
-    // in the top-right corner are made at runtime from the play button and its label, so they keep the
-    // game's look without scene changes.
+    // use dedicated artwork in the header, separate from Play and Settings.
     public sealed class MainMenuView : MonoBehaviour
     {
         [SerializeField] private Button _playButton;
         [SerializeField] private TMP_Text _playLabel;
 
         [Header("Shop")]
-        [SerializeField] private float _shopButtonScale = 0.55f;
-        [SerializeField] private Vector2 _shopButtonPosition = new Vector2(-190f, -130f);
-        [SerializeField] private Vector2 _goldPosition = new Vector2(-190f, -250f);
-
-        private static readonly Color GoldColor = new Color32(0xFC, 0xDE, 0x26, 0xFF);
-        private static readonly Vector2 TopRight = new Vector2(1f, 1f);
+        [Tooltip("Prefabs/UI/ShopButton, placed in the menu's top-left corner by its own anchors.")]
+        [SerializeField] private Button _shopButtonPrefab;
+        [Tooltip("Prefabs/UI/GoldCounter, placed at the top of the menu by its own anchors.")]
+        [SerializeField] private GoldCounterView _goldCounterPrefab;
+        [Tooltip("Prefabs/UI/ShopPage: the whole shop, cards included.")]
+        [SerializeField] private ShopView _shopPrefab;
 
         private SceneLoader _scenes;
         private IUserDataStore _progress;
         private Button _shopButton;
-        private TMP_Text _gold;
+        private GoldCounterView _gold;
         private ShopView _shop;
 
         [Inject]
@@ -53,49 +52,33 @@ namespace MergingBlocks.Game.Menu
                 _shopButton.onClick.RemoveListener(OpenShop);
             }
 
-            _progress.GoldChanged -= RefreshGold;
+            if (_progress != null) _progress.GoldChanged -= RefreshGold;
         }
 
         private void CreateShop()
         {
-            SettingsView settings = FindAnyObjectByType<SettingsView>(FindObjectsInactive.Include);
-            Transform canvas = _playButton.GetComponentInParent<Canvas>().rootCanvas.transform;
-            if (settings != null)
+            // The balance belongs to the menu even if the shop is unavailable.
+            Transform parent = _playButton.transform.parent;
+            if (_goldCounterPrefab != null)
             {
-                _shop = ShopView.Create(settings.PanelTemplate, canvas, _progress);
+                _gold = Instantiate(_goldCounterPrefab, parent, false);
+                _gold.name = _goldCounterPrefab.name;
+                RefreshGold();
+                _progress.GoldChanged += RefreshGold;
             }
 
-            if (_shop == null)
+            Transform canvas = _playButton.GetComponentInParent<Canvas>().rootCanvas.transform;
+            if (_shopPrefab == null || _shopButtonPrefab == null)
             {
+                Debug.LogWarning($"[{nameof(MainMenuView)}] Shop or shop button prefab not set; the shop is hidden.", this);
                 return;
             }
 
-            // A smaller copy of the play button, in the corner.
-            Button shopButton = Instantiate(_playButton, _playButton.transform.parent, false);
-            shopButton.name = "ShopButton";
-            RectTransform rect = (RectTransform)shopButton.transform;
-            rect.anchorMin = TopRight;
-            rect.anchorMax = TopRight;
-            rect.anchoredPosition = _shopButtonPosition;
-            rect.localScale = Vector3.one * _shopButtonScale;
-            TMP_Text label = TextCloner.FindFront(rect);
-            if (label != null)
-            {
-                label.text = "Shop";
-            }
+            _shop = ShopView.Create(_shopPrefab, canvas, _progress);
 
-            _shopButton = shopButton;
+            _shopButton = Instantiate(_shopButtonPrefab, parent, false);
+            _shopButton.name = _shopButtonPrefab.name;
             _shopButton.onClick.AddListener(OpenShop);
-
-            _gold = TextCloner.Clone(_playLabel, _playButton.transform.parent, "Gold");
-            TextCloner.Place(_gold, TopRight, _goldPosition, new Vector2(380f, 90f));
-            _gold.enableAutoSizing = false;
-            _gold.fontSize = 52f;
-            _gold.color = GoldColor;
-            _gold.alignment = TextAlignmentOptions.Center;
-            _gold.raycastTarget = false;
-            RefreshGold();
-            _progress.GoldChanged += RefreshGold;
         }
 
         private void OpenShop()
@@ -105,7 +88,7 @@ namespace MergingBlocks.Game.Menu
             _shop.Open();
         }
 
-        private void RefreshGold() => _gold.text = $"{_progress.Gold} Gold";
+        private void RefreshGold() => _gold.Show(_progress.Gold);
 
         private void OnPlayClicked()
         {
