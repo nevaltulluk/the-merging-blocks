@@ -229,14 +229,36 @@ namespace MergingBlocks.Game.Play
                 return DOTween.Sequence();
             }
 
+            // A move is built up front, so by the time this plays, Blast and ExpandTo have already
+            // moved the view's idea of the jelly on to what is left after the chain. A full Layout here
+            // would skip every piece that is about to blast (leaving it grey as it pops) and snap the
+            // rest to their expanded size early. So the reveal recolors only the pieces the jelly
+            // has now, as it lands, and leaves their shapes to the other tweens.
+            JellyColor[] landed = (JellyColor[])_pieceColors.Clone();
             float seconds = _skin.RevealSeconds;
             return DOTween.Sequence()
                 .Append(DOTween.To(() => _hiddenAmount, value =>
                 {
                     _hiddenAmount = value;
-                    Layout();
+                    TintPieces(landed);
+                    LayoutMark(InnerSize);
                 }, 0f, seconds).SetEase(Ease.OutQuad))
                 .SetTarget(this);
+        }
+
+        // Colors each piece by its color in `colors` (by piece index), greyed by how hidden it is.
+        private void TintPieces(JellyColor[] colors)
+        {
+            for (int i = 0; i < _pieces.Length; i++)
+            {
+                if (colors[i].IsNone)
+                {
+                    continue;
+                }
+
+                Color color = Color.Lerp(_skin.ColorOf(colors[i]), _skin.HiddenColor, _hiddenAmount);
+                _pieces[i].color = WithAlpha(color);
+            }
         }
 
         // For the ghost preview on the board.
