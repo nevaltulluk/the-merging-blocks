@@ -1,6 +1,5 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
-using MergingBlocks.Services.Levels;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
 using UnityEngine;
@@ -17,15 +16,13 @@ namespace MergingBlocks.Game.Cheats
     {
         private readonly IUserDataStore _progress;
         private readonly SceneLoader _scenes;
-        private readonly LevelList _levels;
 
         private CheatMenuView _view;
 
-        public CheatMenu(IUserDataStore progress, SceneLoader scenes, LevelList levels)
+        public CheatMenu(IUserDataStore progress, SceneLoader scenes)
         {
             _progress = progress;
             _scenes = scenes;
-            _levels = levels;
         }
 
         public void Start()
@@ -45,8 +42,6 @@ namespace MergingBlocks.Game.Cheats
         }
 
         public int CurrentLevel => _progress.CurrentLevel;
-
-        public int AuthoredLevelCount => _levels.Count;
 
         // Saves the new level. The menu reads the level only when it is built, so it is reloaded to
         // show the change; anywhere else the change shows on the next visit to the menu.
@@ -72,7 +67,6 @@ namespace MergingBlocks.Game.Cheats
         // usable on a phone.
         private const float ReferenceHeight = 800f;
         private const float WindowWidth = 300f;
-        private const int LevelButtonsPerRow = 5;
 
         private CheatMenu _menu;
         private bool _open;
@@ -126,34 +120,9 @@ namespace MergingBlocks.Game.Cheats
             GUILayout.Label($"Current level: {_menu.CurrentLevel}");
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("-10")) Nudge(-10);
-            if (GUILayout.Button("-1")) Nudge(-1);
-            _levelText = GUILayout.TextField(_levelText, 6, GUILayout.Width(60f));
-            if (GUILayout.Button("+1")) Nudge(1);
-            if (GUILayout.Button("+10")) Nudge(10);
+            GUILayout.Label("Level", GUILayout.ExpandWidth(false));
+            _levelText = GUILayout.TextField(_levelText, 6);
             GUILayout.EndHorizontal();
-
-            // The authored levels, one tap each.
-            int count = _menu.AuthoredLevelCount;
-            for (int row = 0; row * LevelButtonsPerRow < count; row++)
-            {
-                GUILayout.BeginHorizontal();
-                for (int col = 0; col < LevelButtonsPerRow; col++)
-                {
-                    int number = row * LevelButtonsPerRow + col + 1;
-                    if (number > count)
-                    {
-                        break;
-                    }
-
-                    if (GUILayout.Button(number.ToString()))
-                    {
-                        _levelText = number.ToString();
-                    }
-                }
-
-                GUILayout.EndHorizontal();
-            }
 
             bool valid = TryReadLevel(out int level);
             GUI.enabled = valid;
@@ -173,12 +142,6 @@ namespace MergingBlocks.Game.Cheats
             GUI.enabled = true;
 
             GUI.DragWindow();
-        }
-
-        private void Nudge(int delta)
-        {
-            int start = TryReadLevel(out int level) ? level : _menu.CurrentLevel;
-            _levelText = Mathf.Max(1, start + delta).ToString();
         }
 
         private bool TryReadLevel(out int level) => int.TryParse(_levelText, out level) && level >= 1;
