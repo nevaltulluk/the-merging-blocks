@@ -136,7 +136,7 @@ namespace MergingBlocks.Game.Play
 
             float width = Layout.CellSize * _skin.BeamWidth;
             _beam.transform.position = new Vector3(center.x, fromY, 0f);
-            _beam.transform.localScale = new Vector3(width * GuideSprites.BeamPixelsPerUnit, height, 1f);
+            _beam.transform.localScale = new Vector3(width, height, 1f);
             _beam.gameObject.SetActive(true);
         }
 

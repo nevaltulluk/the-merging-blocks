@@ -3,7 +3,7 @@ using UnityEngine;
 namespace MergingBlocks.Game.Play
 {
     // The two drag guides drawn in code, so they need no art: a white rounded ring for the landing
-    // cell (9-sliced, so it keeps its corners at any size) and a vertical fade for the drop beam.
+    // cell (9-sliced, so it keeps its corners at any size) and a soft-edged fade for the drop beam.
     // The textures are made once; the ring's sprite is remade per board so its line width follows
     // the cell size.
     internal static class GuideSprites
@@ -12,6 +12,10 @@ namespace MergingBlocks.Game.Play
         private const float RingRadius = 16f;
         private const float RingWidth = 4f;
         private const int BeamTexture = 64;
+        // Share of the beam's width, on each side, that fades out to its edge.
+        private const float BeamEdgeSoftness = 0.3f;
+        // Above 1 the fade toward the top speeds up, so the top half stays faint.
+        private const float BeamTopFalloff = 1.8f;
 
         private static Texture2D _ring;
         private static Texture2D _beam;
@@ -31,7 +35,8 @@ namespace MergingBlocks.Game.Play
                 pixelsPerUnit, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
         }
 
-        // One unit tall and 1/64 wide, pivot at the top, faint at the top and strongest at the bottom.
+        // One unit square, pivot at the top: soft on the left and right, strongest at the bottom and
+        // fading out to nothing at the top. Scale it to the beam's width and height.
         public static Sprite Beam
         {
             get
@@ -39,14 +44,12 @@ namespace MergingBlocks.Game.Play
                 if (_beamSprite == null)
                 {
                     _beam = MakeBeam();
-                    _beamSprite = Sprite.Create(_beam, new Rect(0, 0, 1, BeamTexture), new Vector2(0.5f, 1f), BeamTexture);
+                    _beamSprite = Sprite.Create(_beam, new Rect(0, 0, BeamTexture, BeamTexture), new Vector2(0.5f, 1f), BeamTexture);
                 }
 
                 return _beamSprite;
             }
         }
-
-        public const float BeamPixelsPerUnit = BeamTexture;
 
         private static Texture2D MakeRing()
         {
@@ -81,19 +84,26 @@ namespace MergingBlocks.Game.Play
 
         private static Texture2D MakeBeam()
         {
-            Texture2D texture = new Texture2D(1, BeamTexture, TextureFormat.RGBA32, false)
+            Texture2D texture = new Texture2D(BeamTexture, BeamTexture, TextureFormat.RGBA32, false)
             {
                 name = "Drop Beam",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
 
-            Color32[] pixels = new Color32[BeamTexture];
+            Color32[] pixels = new Color32[BeamTexture * BeamTexture];
             for (int y = 0; y < BeamTexture; y++)
             {
                 // y = 0 is the bottom row of the texture.
-                float t = y / (BeamTexture - 1f);
-                pixels[y] = new Color32(255, 255, 255, (byte)(Mathf.Lerp(1f, 0.1f, t) * 255f));
+                float up = y / (BeamTexture - 1f);
+                float vertical = Mathf.Pow(1f - up, BeamTopFalloff);
+                for (int x = 0; x < BeamTexture; x++)
+                {
+                    // 0 at either edge, 1 across the middle.
+                    float across = 1f - Mathf.Abs((x + 0.5f) / BeamTexture * 2f - 1f);
+                    float side = Mathf.SmoothStep(0f, 1f, across / (2f * BeamEdgeSoftness));
+                    pixels[y * BeamTexture + x] = new Color32(255, 255, 255, (byte)(vertical * side * 255f));
+                }
             }
 
             texture.SetPixels32(pixels);
