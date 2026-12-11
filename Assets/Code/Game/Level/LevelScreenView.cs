@@ -26,10 +26,9 @@ namespace MergingBlocks.Game.Level
         [SerializeField] private TMP_Text _details;
         [SerializeField] private Button _backButton;
         [SerializeField] private ResultView _result;
+        [Tooltip("Prefabs/UI/TargetsBar: the row of target chips shown in place of the details text.")]
+        [SerializeField] private TargetsBarView _targetsPrefab;
 
-        private const float ChipSize = 110f;
-        private const float ChipSpacing = 36f;
-        private const float ChipFontSize = 58f;
         private const float DoneAlpha = 0.45f;
         private const char DoneMark = '\u2713';
 
@@ -37,6 +36,12 @@ namespace MergingBlocks.Game.Level
         private static readonly Color IceChipColor = new Color(0.62f, 0.85f, 1f);
 
         private readonly List<Chip> _chips = new List<Chip>();
+
+        // While a move animates, the model is already at its end; the chips show only the rounds that
+        // have played so far, holding back what the later rounds of this record will count.
+        private MoveRecord _playing;
+        private int _roundsShown;
+        private bool _clearBoard;
 
         private SceneLoader _scenes;
         private IUserDataStore _progress;
@@ -74,9 +79,30 @@ namespace MergingBlocks.Game.Level
 
         public bool IsShowingResult => _result.IsShown;
 
+        // Called as each round of a move's chain starts on screen: the targets count down with the
+        // combo instead of jumping when the move ends. roundsShown is how many rounds have started.
+        public void ShowMoveProgress(LevelGoal goal, MoveRecord record, int roundsShown)
+        {
+            if (goal == null || goal.IsEmpty || goal.ClearsBoard || _finished)
+            {
+                return;
+            }
+
+            _playing = record;
+            _roundsShown = roundsShown;
+            ShowGoal(goal);
+        }
+
         public void Show(GameState state, int moves, LevelGoal goal = null)
         {
-            if (goal != null && !goal.IsEmpty)
+            _playing = null;
+            _clearBoard = goal != null && goal.ClearsBoard;
+            if (_clearBoard)
+            {
+                // No counter on a clear-the-board level: the board itself shows what is left.
+                _details.text = "Clear the board";
+            }
+            else if (goal != null && !goal.IsEmpty)
             {
                 ShowGoal(goal);
             }
@@ -104,7 +130,8 @@ namespace MergingBlocks.Game.Level
 
         private void ShowWin(int moves)
         {
-            string message = moves == 1 ? "Done in 1 move!" : $"Done in {moves} moves!";
+            string message = _clearBoard ? "Congratulations!"
+                : moves == 1 ? "Done in 1 move!" : $"Done in {moves} moves!";
             if (_scenes.IsPlayingSavedLevel)
             {
                 _result.Show(true, "Board cleared!", message, "Play again", _scenes.ReloadLevel, _scenes.LoadMenu);
@@ -119,7 +146,8 @@ namespace MergingBlocks.Game.Level
                 reward = GrantRewards(level);
             }
 
-            _result.Show(true, $"Level {level} cleared!", message, "Next level",
+            // Just the level on the banner; the celebrating is the message's job.
+            _result.Show(true, $"Level {level}", message, "Next level",
                 () => _scenes.LoadLevel(level + 1), _scenes.LoadMenu, reward);
         }
 
@@ -164,115 +192,90 @@ namespace MergingBlocks.Game.Level
             }
         }
 
-        // A row of chips where the details text sits: a jelly-coloured square per color target, and an
-        // ice-covered one for the ice target, each with its count on top in the details text's look
-        // (front letters plus the thick outline layer behind them).
+        // The targets bar (Prefabs/UI/TargetsBar) takes the details text's place: a jelly-coloured chip
+        // per color target and an ice-covered one for the ice target, copied from the bar's template.
         private void BuildChips(LevelGoal goal)
         {
+            if (_targetsPrefab == null)
+            {
+                Debug.LogWarning($"[{nameof(LevelScreenView)}] No targets bar prefab set.", this);
+                return;
+            }
+
             RectTransform details = (RectTransform)_details.transform;
-
-            GameObject rowObject = new GameObject("Targets", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            RectTransform row = (RectTransform)rowObject.transform;
-            row.SetParent(details.parent, false);
-            row.SetSiblingIndex(details.GetSiblingIndex());
-            row.anchorMin = details.anchorMin;
-            row.anchorMax = details.anchorMax;
-            row.pivot = details.pivot;
-            row.anchoredPosition = details.anchoredPosition;
-            row.sizeDelta = details.sizeDelta;
-
-            HorizontalLayoutGroup layout = rowObject.GetComponent<HorizontalLayoutGroup>();
-            layout.spacing = ChipSpacing;
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.childControlWidth = false;
-            layout.childControlHeight = false;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
+            TargetsBarView bar = Instantiate(_targetsPrefab, details.parent, false);
+            bar.name = _targetsPrefab.name;
+            bar.transform.SetSiblingIndex(details.GetSiblingIndex());
 
             foreach (JellyColor color in goal.Colors)
             {
                 JellyColor target = color;
-                _chips.Add(CreateChip(row, $"Target {color}", _skin.ColorOf(color), null,
-                    () => goal.Remaining(target)));
+                _chips.Add(CreateChip(bar, $"Target {color}", _skin.ColorOf(color), false,
+                    () => goal.RemainingBefore(target, NotYetShown(round => CountBlasts(round, target)))));
             }
 
             if (goal.HasIceTarget)
             {
-                _chips.Add(CreateChip(row, "Target Ice", IceChipColor, _skin.IceOverlay, () => goal.IceRemaining));
+                _chips.Add(CreateChip(bar, "Target Ice", IceChipColor, true,
+                    () => goal.IceRemainingBefore(NotYetShown(round => round.Cracks.Count))));
             }
 
-            // The chips take the details text's place; hiding it hides its outline layer too.
+            // Hiding the details text hides its outline layer too.
             _details.gameObject.SetActive(false);
         }
 
-        private Chip CreateChip(RectTransform row, string name, Color tint, Sprite overlaySprite, System.Func<int> remaining)
+        // What the rounds of the playing move that have not started yet will count.
+        private int NotYetShown(System.Func<ResolveRound, int> count)
         {
-            GameObject chipObject = new GameObject(name, typeof(RectTransform), typeof(Image));
-            RectTransform rect = (RectTransform)chipObject.transform;
-            rect.SetParent(row, false);
-            rect.sizeDelta = new Vector2(ChipSize, ChipSize);
-
-            Image image = chipObject.GetComponent<Image>();
-            SetSprite(image, _skin.JellyBody);
-
-            Image overlay = null;
-            if (overlaySprite != null)
+            if (_playing == null)
             {
-                GameObject overlayObject = new GameObject("Ice", typeof(RectTransform), typeof(Image));
-                RectTransform overlayRect = (RectTransform)overlayObject.transform;
-                overlayRect.SetParent(rect, false);
-                Stretch(overlayRect);
-                overlay = overlayObject.GetComponent<Image>();
-                SetSprite(overlay, overlaySprite);
+                return 0;
             }
 
-            TextBackLayer back = TextBackLayer.Find(_details);
-            TextBackLayer chipBack = null;
-            if (back != null)
+            int total = 0;
+            for (int r = _roundsShown; r < _playing.RoundCount; r++)
             {
-                chipBack = Instantiate(back, rect, false);
-                chipBack.gameObject.name = "Count Back";
-                Stretch((RectTransform)chipBack.transform);
+                total += count(_playing.GetRound(r));
             }
 
-            TMP_Text count = CreateCount(rect);
-            if (chipBack != null)
-            {
-                chipBack.Front = count;
-            }
-
-            return new Chip { Rect = rect, Image = image, Overlay = overlay, Count = count, Tint = tint, Remaining = remaining };
+            return total;
         }
 
-        private static void SetSprite(Image image, Sprite sprite)
+        private static int CountBlasts(ResolveRound round, JellyColor color)
         {
-            image.sprite = sprite;
-            image.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
-            image.raycastTarget = false;
-        }
+            int count = 0;
+            foreach (PieceBlast blast in round.Blasts)
+            {
+                if (blast.Color == color)
+                {
+                    count++;
+                }
+            }
 
-        private TMP_Text CreateCount(RectTransform chip)
-        {
-            TMP_Text count = Instantiate(_details, chip, false);
-            count.gameObject.name = "Count";
-            count.gameObject.SetActive(true);
-            count.enableAutoSizing = false;
-            count.fontSize = ChipFontSize;
-            count.alignment = TextAlignmentOptions.Center;
-            count.textWrappingMode = TextWrappingModes.NoWrap;
-            count.raycastTarget = false;
-            Stretch((RectTransform)count.transform);
             return count;
         }
 
-        private static void Stretch(RectTransform rect)
+        private Chip CreateChip(TargetsBarView bar, string name, Color tint, bool ice, System.Func<int> remaining)
         {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            rect.localScale = Vector3.one;
+            TargetChipView view = bar.AddChip(name);
+            Image overlay = null;
+            if (view.Overlay != null)
+            {
+                view.Overlay.gameObject.SetActive(ice);
+                if (ice)
+                {
+                    overlay = view.Overlay;
+                    Color iceTint = _skin.IceColor(1);
+                    iceTint.a = 1f;
+                    overlay.color = iceTint;
+                }
+            }
+
+            return new Chip
+            {
+                Rect = view.Rect, Image = view.Image, Overlay = overlay, Count = view.Count, Tint = tint,
+                Remaining = remaining
+            };
         }
 
         // Adds the level's powerups and describes what was actually added ("+1 Hint  +1 Fresh Tray"),

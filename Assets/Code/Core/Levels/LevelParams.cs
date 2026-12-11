@@ -35,13 +35,17 @@ namespace MergingBlocks.Core.Levels
         // Layers of ice to break to win. 0 asks for every layer the starting board has.
         public int IceTarget;
 
+        // A clear-the-board level: won by emptying the board, with no color or ice targets.
+        public bool ClearBoard;
+
         public LevelParams()
         {
         }
 
         public LevelParams(int seed, int colors, int gridColumns, int gridRows, float gridFillRate,
-            int frozenJellies = 0, int iceLayers = 1, float hiddenRate = 0f)
+            int frozenJellies = 0, int iceLayers = 1, float hiddenRate = 0f, bool clearBoard = false)
         {
+            ClearBoard = clearBoard;
             Seed = seed;
             Colors = colors;
             GridColumns = gridColumns;
@@ -74,13 +78,14 @@ namespace MergingBlocks.Core.Levels
         }
 
         public LevelParams Clone() => new LevelParams(Seed, Colors, GridColumns, GridRows, GridFillRate,
-            FrozenJellies, IceLayers, HiddenRate) { Targets = (int[])Targets?.Clone(), IceTarget = IceTarget };
+            FrozenJellies, IceLayers, HiddenRate, ClearBoard) { Targets = (int[])Targets?.Clone(), IceTarget = IceTarget };
 
         public override string ToString()
         {
             return $"Seed: {Seed}, Colors: {Colors}, Grid: {GridColumns}x{GridRows}, FillRate: {GridFillRate:0.##}"
                    + $", Frozen: {FrozenJellies}x{IceLayersOrDefault}"
-                   + $", Hidden: {HiddenRate:0.##}";
+                   + $", Hidden: {HiddenRate:0.##}"
+                   + (ClearBoard ? ", Clear board" : "");
         }
     }
 }

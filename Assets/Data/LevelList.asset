@@ -28,6 +28,7 @@ MonoBehaviour:
     GridColumns: 5
     GridRows: 6
     GridFillRate: 0.35
+    ClearBoard: 1
   - Seed: 4047
     Colors: 4
     GridColumns: 5
@@ -40,6 +41,7 @@ MonoBehaviour:
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.4
+    ClearBoard: 1
   - Seed: 6000
     Colors: 4
     GridColumns: 5
@@ -51,6 +53,7 @@ MonoBehaviour:
     GridColumns: 5
     GridRows: 7
     GridFillRate: 0.45
+    ClearBoard: 1
   - Seed: 8066
     Colors: 5
     GridColumns: 6
@@ -63,6 +66,7 @@ MonoBehaviour:
     GridColumns: 6
     GridRows: 8
     GridFillRate: 0.55
+    ClearBoard: 1
   - Seed: 10002
     Colors: 6
     GridColumns: 6

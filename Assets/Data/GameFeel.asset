@@ -41,6 +41,7 @@ MonoBehaviour:
   _comboOutline: {r: 0.1, g: 0.09, b: 0.17, a: 1}
   _comboSize: 10
   _comboSizeStep: 1.5
+  _comboMaxSize: 16
   _comboSeconds: 0.9
   _shakeFromChain: 3
   _shakeStrength: 0.1

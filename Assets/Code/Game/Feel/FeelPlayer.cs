@@ -184,7 +184,11 @@ namespace MergingBlocks.Game.Feel
             _combo.gameObject.SetActive(true);
             _combo.text = $"{_feel.ComboWord(chain)}\n<size=60%>Combo x{chain}</size>";
             _combo.color = _feel.ComboColor(chain);
-            _combo.fontSize = _feel.ComboSize + _feel.ComboSizeStep * (chain - 2);
+            // Grows with the chain up to a cap, and shrinks further if the words would run past the board.
+            _combo.rectTransform.sizeDelta = new Vector2(bounds.width, Mathf.Max(4f, bounds.height * 0.5f));
+            _combo.enableAutoSizing = true;
+            _combo.fontSizeMin = 1f;
+            _combo.fontSizeMax = Mathf.Min(_feel.ComboMaxSize, _feel.ComboSize + _feel.ComboSizeStep * (chain - 2));
             _combo.alpha = 1f;
             _combo.transform.position = start;
             _combo.transform.localScale = Vector3.zero;

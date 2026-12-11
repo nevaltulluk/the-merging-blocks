@@ -4367,6 +4367,7 @@ MonoBehaviour:
   _details: {fileID: 1821490623}
   _backButton: {fileID: 158424525}
   _result: {fileID: 609570424}
+  _targetsPrefab: {fileID: 2893575892192880392, guid: 6c8e0a2b4d6f4b8c0e2a4c6e8a0c2e43, type: 3}
 --- !u!4 &1633717425
 Transform:
   m_ObjectHideFlags: 0

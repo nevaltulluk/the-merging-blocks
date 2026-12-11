@@ -81,6 +81,15 @@ namespace MergingBlocks.Game.Level
 
             _banner.sprite = won ? _winBanner : _loseBanner;
             _mascot.sprite = won ? _winMascot : _loseMascot;
+            // The banner is narrow: a longer title shrinks to fit rather than spilling off it.
+            if (!_title.enableAutoSizing)
+            {
+                _title.fontSizeMax = _title.fontSize;
+                _title.fontSizeMin = Mathf.Min(40f, _title.fontSize);
+                _title.enableAutoSizing = true;
+                _title.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
             _title.text = title;
             _message.text = message;
             _primaryLabel.text = primaryLabel;

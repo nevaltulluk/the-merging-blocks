@@ -8,6 +8,8 @@ namespace MergingBlocks.Core.Rules
     // levels with frozen jellies, break so many layers of ice. Every color piece that blasts counts
     // once, chain links included; every layer that cracks counts once. The level is won once every
     // target is reached.
+    //
+    // A clear-the-board goal instead asks for every jelly to go; it has no color or ice targets.
     public sealed class LevelGoal
     {
         // When a level does not list its targets, the colors with the most pieces on the starting
@@ -18,6 +20,7 @@ namespace MergingBlocks.Core.Rules
         private readonly int[] _blasted;
         private readonly List<JellyColor> _colors = new List<JellyColor>();
         private int _iceCracked;
+        private Board _clearBoard;
 
         // targets[i] is how many pieces of color index i + 1 to blast; 0 means that color is not asked
         // for. ice is how many layers of ice to break, 0 for none.
@@ -44,14 +47,34 @@ namespace MergingBlocks.Core.Rules
 
         public bool HasIceTarget => IceTarget > 0;
 
-        public int IceRemaining => Math.Max(0, IceTarget - _iceCracked);
+        public int IceRemaining => IceRemainingBefore(0);
 
-        public bool IsEmpty => _colors.Count == 0 && !HasIceTarget;
+        // What was left before the last `notYetShown` cracks counted, for a view that is still
+        // playing a move's animation.
+        public int IceRemainingBefore(int notYetShown) => Math.Max(0, IceTarget - (_iceCracked - notYetShown));
+
+        public bool IsEmpty => _colors.Count == 0 && !HasIceTarget && !ClearsBoard;
+
+        // True for a clear-the-board goal.
+        public bool ClearsBoard => _clearBoard != null;
+
+        // Jellies still on the board, for a clear-the-board goal.
+        public int JelliesRemaining => _clearBoard?.JellyCount ?? 0;
+
+        public static LevelGoal ClearBoard(Board board)
+        {
+            return new LevelGoal(null) { _clearBoard = board ?? throw new ArgumentNullException(nameof(board)) };
+        }
 
         public bool IsMet
         {
             get
             {
+                if (ClearsBoard)
+                {
+                    return _clearBoard.IsCleared;
+                }
+
                 foreach (JellyColor color in _colors)
                 {
                     if (Remaining(color) > 0)
@@ -66,14 +89,23 @@ namespace MergingBlocks.Core.Rules
 
         public int Target(JellyColor color) => color.IsNone ? 0 : _targets[color.Index - 1];
 
+        // What was left before the last `notYetShown` pieces of this color counted.
+        public int RemainingBefore(JellyColor color, int notYetShown) =>
+            color.IsNone ? 0 : Math.Max(0, _targets[color.Index - 1] - (_blasted[color.Index - 1] - notYetShown));
+
         public int Remaining(JellyColor color) =>
             color.IsNone ? 0 : Math.Max(0, _targets[color.Index - 1] - _blasted[color.Index - 1]);
 
         // The level's own color targets when it lists any, otherwise ones picked from the starting
         // board. Ice: the level's own count when above 0, otherwise every layer on the starting board
         // (none on a board without ice).
-        public static LevelGoal For(IReadOnlyList<int> targets, int ice, Board board)
+        public static LevelGoal For(IReadOnlyList<int> targets, int ice, Board board, bool clearBoard = false)
         {
+            if (clearBoard)
+            {
+                return ClearBoard(board);
+            }
+
             int iceTarget = ice > 0 ? ice : IceLayersOn(board);
             if (targets != null)
             {

@@ -79,7 +79,7 @@ namespace MergingBlocks.Game.Play
 
             // The next set of three is made here, while the move animates, not inside Play.
             _session = new GameSession(board, level.Params.Colors, level.Params.Seed, refillOnPlay: false,
-                hiddenRate: level.Params.HiddenRate, goal: LevelGoal.For(level.Params.Targets, level.Params.IceTarget, board));
+                hiddenRate: level.Params.HiddenRate, goal: LevelGoal.For(level.Params.Targets, level.Params.IceTarget, board, level.Params.ClearBoard));
 
             float halfHeight = _camera.orthographicSize;
             float halfWidth = halfHeight * _camera.aspect;
@@ -166,7 +166,32 @@ namespace MergingBlocks.Game.Play
                 _nextOffer = StartOffer(_session.Board.Clone());
             }
 
-            _move = _board.PlayMove(_record, view, _feel).OnComplete(OnMoveFinished);
+            _move = _board.PlayMove(_record, view, new GoalProgress(this)).OnComplete(OnMoveFinished);
+        }
+
+        // Passes a move's moments on to the feel player, and counts the targets down on screen as each
+        // round of the chain starts.
+        private sealed class GoalProgress : IMoveEffects
+        {
+            private readonly GamePresenter _owner;
+
+            public GoalProgress(GamePresenter owner) => _owner = owner;
+
+            public void Landed(Vector3 position) => _owner._feel.Landed(position);
+
+            public void RoundStarted(int round, int blasts)
+            {
+                _owner._feel.RoundStarted(round, blasts);
+                _owner._screen.ShowMoveProgress(_owner._session.Goal, _owner._record, round + 1);
+            }
+
+            public void Blasted(Vector3 position, Color color, int colorIndex, int round) =>
+                _owner._feel.Blasted(position, color, colorIndex, round);
+
+            public void Cracked(Vector3 position, Color color, bool thawed) =>
+                _owner._feel.Cracked(position, color, thawed);
+
+            public void Fell() => _owner._feel.Fell();
         }
 
         // Working out the next three simulates every jelly in every column, which can take tens of

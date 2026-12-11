@@ -52,6 +52,8 @@ namespace MergingBlocks.Game.Feel
         [Tooltip("Font size for the first combo; each further link adds Combo Size Step.")]
         [SerializeField] private float _comboSize = 10f;
         [SerializeField] private float _comboSizeStep = 1.5f;
+        [Tooltip("The combo text stops growing at this size, so very long chains still fit the board.")]
+        [SerializeField] private float _comboMaxSize = 16f;
         [SerializeField] private float _comboSeconds = 0.9f;
 
         [Header("Camera shake")]
@@ -92,6 +94,7 @@ namespace MergingBlocks.Game.Feel
         public Color ComboOutline => _comboOutline;
         public float ComboSize => _comboSize;
         public float ComboSizeStep => _comboSizeStep;
+        public float ComboMaxSize => _comboMaxSize;
         public float ComboSeconds => _comboSeconds;
 
         public int ShakeFromChain => _shakeFromChain;
