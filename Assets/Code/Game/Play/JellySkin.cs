@@ -73,8 +73,8 @@ namespace MergingBlocks.Game.Play
         [SerializeField, Range(0f, 1f)] private float _shineAlpha = 0.75f;
 
         [Header("Frozen jellies")]
-        [Tooltip("Tint of the ice over a frozen jelly with one layer. The ice art carries its own color, so this stays white.")]
-        [SerializeField] private Color _iceColor = new Color(1f, 1f, 1f, 0.85f);
+        [Tooltip("Tint of the ice over a frozen jelly with one layer, multiplied over the ice art. Blue pushes the art bluer; white shows it as drawn.")]
+        [SerializeField] private Color _iceColor = new Color(0.55f, 0.8f, 1f, 0.85f);
         [Tooltip("Extra opacity for each layer past the first.")]
         [SerializeField, Range(0f, 0.3f)] private float _iceAlphaPerLayer = 0.15f;
         [Tooltip("How far the ice reaches past the jelly, as a fraction of a cell.")]
