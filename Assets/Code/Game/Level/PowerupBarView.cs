@@ -1,4 +1,5 @@
 using MergingBlocks.Game.Play;
+using MergingBlocks.Game.UI;
 using MergingBlocks.Services.Progress;
 using UnityEngine;
 using VContainer;
@@ -24,6 +25,25 @@ namespace MergingBlocks.Game.Level
         }
 
         public void SetButtons(PowerupButtonView[] buttons) => _buttons = buttons;
+
+        // The buttons sit in the band GamePresenter keeps clear under the tray (HudLayout), whatever the
+        // scene says: their side-to-side spot is authored, their height is not.
+        private void Awake()
+        {
+            foreach (PowerupButtonView button in _buttons)
+            {
+                RectTransform rect = (RectTransform)button.transform;
+                rect.anchorMin = new Vector2(rect.anchorMin.x, 0f);
+                rect.anchorMax = new Vector2(rect.anchorMax.x, 0f);
+                rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, HudLayout.PowerupCenterY);
+
+                if (rect.rect.height > HudLayout.PowerupBandHeight)
+                {
+                    Debug.LogWarning($"[{nameof(PowerupBarView)}] {button.name} is {rect.rect.height:0} px tall but " +
+                                     $"the powerup band is {HudLayout.PowerupBandHeight:0}; it will overlap the tray.", this);
+                }
+            }
+        }
 
         private void Start()
         {

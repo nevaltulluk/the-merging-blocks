@@ -10,7 +10,8 @@ namespace MergingBlocks.Game.UI
     // anchors follow Screen.safeArea, so anything anchored to an edge lands inside the safe rect.
     //
     // Full-bleed pieces stay where they are so they still cover the whole screen:
-    //   - anything named "...Background";
+    //   - art sized to cover its parent (an AspectRatioFitter set to Envelope Parent: the menu and
+    //     splash backgrounds);
     //   - stretched overlays with a graphic, directly or down stretched children (the result panel's
     //     dim, the settings panel's dim) - their own children are wrapped instead, so the dim covers
     //     everything but the card sits in the safe rect.
@@ -125,7 +126,8 @@ namespace MergingBlocks.Game.UI
         private static bool IsFullBleed(Transform child, out bool wrapInside)
         {
             wrapInside = false;
-            if (child.name.Contains("Background"))
+            if (child.TryGetComponent(out AspectRatioFitter fitter)
+                && fitter.aspectMode == AspectRatioFitter.AspectMode.EnvelopeParent)
             {
                 return true;
             }

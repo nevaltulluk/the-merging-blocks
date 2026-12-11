@@ -41,6 +41,11 @@ namespace MergingBlocks.Game.Scopes
             builder.Register<LevelStore>(Lifetime.Singleton)
                 .WithParameter("folder", StoragePaths.GetWritablePath(StoragePaths.LevelsFolderName));
             builder.Register<SceneLoader>(Lifetime.Singleton);
+
+            // Nothing asks for it; it only listens. Built with the container so it is subscribed before
+            // any level can end, and disposed (unsubscribed) with it.
+            builder.Register<ProgressionService>(Lifetime.Singleton);
+            builder.RegisterBuildCallback(container => container.Resolve<ProgressionService>());
             builder.RegisterEntryPoint<SettingsApplier>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             builder.RegisterEntryPoint<Cheats.CheatMenu>();

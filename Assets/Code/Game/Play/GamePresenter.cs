@@ -10,6 +10,7 @@ using MergingBlocks.Game.UI;
 using MergingBlocks.Services.Powerups;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
+using MergingBlocks.Services.Signals;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -23,11 +24,8 @@ namespace MergingBlocks.Game.Play
         // World-space margins, in units of the camera's view (19.2 tall for the reference 1080x1920).
         private const float HeaderHeight = 3.6f;
         private const float TrayHeight = 3.4f;
-        private const float BottomMargin = 0.5f;
-
-        // Band under the tray kept clear for the powerup buttons, which GameScene anchors to the bottom
-        // of the canvas at this height (1.4 units = 140 reference pixels).
-        private const float PowerupBarHeight = 1.4f;
+        // Under the tray: HudLayout's bottom margin and powerup band (canvas pixels, converted to world
+        // units for this screen in Start), then this gap.
         private const float PowerupTrayGap = 0.3f;
         private const float SideMargin = 0.5f;
         private const float BoardTrayGap = 0.6f;
@@ -41,6 +39,7 @@ namespace MergingBlocks.Game.Play
         private readonly LevelScreenView _screen;
         private readonly FeelPlayer _feel;
         private readonly IUserDataStore _progress;
+        private readonly SignalBus _signals;
         private readonly MoveRecord _record = new MoveRecord();
 
         private GameSession _session;
@@ -48,9 +47,10 @@ namespace MergingBlocks.Game.Play
         private Task<SlotOffer> _nextOffer;
 
         public GamePresenter(SceneLoader scenes, JellySkin skin, BoardView board, TrayView tray, Camera camera,
-            LevelScreenView screen, FeelPlayer feel, IUserDataStore progress)
+            LevelScreenView screen, FeelPlayer feel, IUserDataStore progress, SignalBus signals)
         {
             _progress = progress;
+            _signals = signals;
             _feel = feel;
             _scenes = scenes;
             _skin = skin;
@@ -95,10 +95,10 @@ namespace MergingBlocks.Game.Play
 
             float left = center.x - halfWidth + SideMargin + insetLeft;
             float width = halfWidth * 2f - SideMargin * 2f - insetLeft - insetRight;
-            float bottom = center.y - halfHeight + BottomMargin + insetBottom;
+            float bottom = center.y - halfHeight + HudToWorld(HudLayout.BottomMargin) + insetBottom;
             float top = center.y + halfHeight - HeaderHeight - insetTop;
 
-            float trayBottom = bottom + PowerupBarHeight + PowerupTrayGap;
+            float trayBottom = bottom + HudToWorld(HudLayout.PowerupBandHeight) + PowerupTrayGap;
             Rect trayArea = new Rect(left, trayBottom, width, TrayHeight);
             float boardBottom = trayArea.yMax + BoardTrayGap;
             Rect boardArea = new Rect(left, boardBottom, width, top - boardBottom);
@@ -107,6 +107,19 @@ namespace MergingBlocks.Game.Play
             _tray.Build(trayArea, _board, _skin);
             _tray.Show(_session.Tray);
             _screen.Show(_session.State, _session.Moves, _session.Goal);
+        }
+
+        // Canvas pixels to world units through the canvas the level screen is drawn on. Without one, the
+        // reference ratio (1920 canvas pixels over the camera's height) stands in.
+        private float HudToWorld(float canvasPixels)
+        {
+            Canvas canvas = _screen.GetComponentInParent<Canvas>();
+            if (canvas == null)
+            {
+                return canvasPixels * _camera.orthographicSize * 2f / 1920f;
+            }
+
+            return HudLayout.ToWorld(canvasPixels, canvas.rootCanvas, _camera);
         }
 
         // Can the jelly in this slot go into this column right now?
@@ -227,7 +240,13 @@ namespace MergingBlocks.Game.Play
 
             if (_session.State != GameState.Playing)
             {
-                _feel.LevelEnded(_session.State == GameState.Won);
+                bool won = _session.State == GameState.Won;
+                _feel.LevelEnded(won);
+
+                // Before the result screen shows: delivery is synchronous, so by the time Show runs the
+                // save has moved on and the screen has heard (LevelRewarded) what the win earned.
+                _signals.Fire(new LevelCompleted(_scenes.SelectedLevelNumber, _scenes.IsPlayingSavedLevel, won,
+                    _session.Moves));
             }
 
             _screen.Show(_session.State, _session.Moves, _session.Goal);

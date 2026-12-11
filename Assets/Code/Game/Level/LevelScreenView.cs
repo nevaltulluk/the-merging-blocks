@@ -8,6 +8,7 @@ using MergingBlocks.Game.UI;
 using MergingBlocks.Services.Powerups;
 using MergingBlocks.Services.Progress;
 using MergingBlocks.Services.Scenes;
+using MergingBlocks.Services.Signals;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,10 +17,9 @@ using VContainer;
 namespace MergingBlocks.Game.Level
 {
     // The UI over the board: level title, back button, the level's targets (a jelly chip per color with
-    // how many pieces are still to blast, and an ice chip with the layers still to break, where the
-    // move count used to be), and the result panel when
-    // the level ends. Winning the level the player is on moves their progress forward and earns that level's
-    // powerups (saved at once); replaying an earlier level or playing a saved level file does neither.
+    // how many pieces are still to blast, and an ice chip with the layers still to break), and the
+    // result panel when the level ends. It only shows the outcome: what a win does to the save is
+    // ProgressionService's job, and the powerups it earned arrive here as LevelRewarded.
     public sealed class LevelScreenView : MonoBehaviour
     {
         [SerializeField] private TMP_Text _title;
@@ -44,9 +44,13 @@ namespace MergingBlocks.Game.Level
         private bool _clearBoard;
 
         private SceneLoader _scenes;
-        private IUserDataStore _progress;
+        private SignalBus _signals;
         private JellySkin _skin;
         private bool _finished;
+
+        // What the win earned ("+1 Hint"), set by LevelRewarded just before the result shows; null for
+        // nothing (a replay, a saved level, or every reward already at its cap).
+        private string _reward;
 
         private sealed class Chip
         {
@@ -60,10 +64,10 @@ namespace MergingBlocks.Game.Level
         }
 
         [Inject]
-        public void Construct(SceneLoader scenes, IUserDataStore progress, JellySkin skin)
+        public void Construct(SceneLoader scenes, SignalBus signals, JellySkin skin)
         {
             _scenes = scenes;
-            _progress = progress;
+            _signals = signals;
             _skin = skin;
         }
 
@@ -73,9 +77,20 @@ namespace MergingBlocks.Game.Level
         {
             _title.text = _scenes.SelectedLevelName;
             _backButton.onClick.AddListener(_scenes.LoadMenu);
+            _signals.Subscribe<LevelRewarded>(OnLevelRewarded);
         }
 
-        private void OnDestroy() => _backButton.onClick.RemoveListener(_scenes.LoadMenu);
+        private void OnDestroy()
+        {
+            if (_scenes != null)
+            {
+                _backButton.onClick.RemoveListener(_scenes.LoadMenu);
+            }
+
+            _signals?.Unsubscribe<LevelRewarded>(OnLevelRewarded);
+        }
+
+        private void OnLevelRewarded(LevelRewarded rewarded) => _reward = Describe(rewarded.Rewards);
 
         public bool IsShowingResult => _result.IsShown;
 
@@ -139,16 +154,10 @@ namespace MergingBlocks.Game.Level
             }
 
             int level = _scenes.SelectedLevelNumber;
-            string reward = null;
-            if (level == _progress.CurrentLevel)
-            {
-                _progress.AdvanceLevel();
-                reward = GrantRewards(level);
-            }
 
             // Just the level on the banner; the celebrating is the message's job.
             _result.Show(true, $"Level {level}", message, "Next level",
-                () => _scenes.LoadLevel(level + 1), _scenes.LoadMenu, reward);
+                () => _scenes.LoadLevel(level + 1), _scenes.LoadMenu, _reward);
         }
 
         // Builds the chips the first time, then updates each count, with a bounce when it goes down.
@@ -278,26 +287,18 @@ namespace MergingBlocks.Game.Level
             };
         }
 
-        // Adds the level's powerups and describes what was actually added ("+1 Hint  +1 Fresh Tray"),
-        // or returns null when the player was already at the cap for all of them.
-        private string GrantRewards(int level)
+        // "+1 Hint   +1 Fresh Tray", or null when nothing was added.
+        private static string Describe(IReadOnlyList<PowerupReward> rewards)
         {
-            IReadOnlyList<Powerup> rewards = PowerupRewards.ForLevel(level);
             StringBuilder text = new StringBuilder();
-            foreach (Powerup powerup in rewards)
+            foreach (PowerupReward reward in rewards)
             {
-                int added = _progress.AddPowerup(powerup);
-                if (added == 0)
-                {
-                    continue;
-                }
-
                 if (text.Length > 0)
                 {
                     text.Append("   ");
                 }
 
-                text.Append('+').Append(added).Append(' ').Append(PowerupRewards.DisplayName(powerup));
+                text.Append('+').Append(reward.Count).Append(' ').Append(PowerupRewards.DisplayName(reward.Powerup));
             }
 
             return text.Length > 0 ? text.ToString() : null;

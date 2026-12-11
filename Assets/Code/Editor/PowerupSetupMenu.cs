@@ -33,8 +33,9 @@ namespace MergingBlocks.Editor
 
         private const float PowerupWidth = 320f;
         private const float PowerupX = 200f;
-        // Centre of the band GamePresenter keeps clear under the tray (50px margin + half of 140).
-        private const float PowerupY = 120f;
+        // Centre of the band GamePresenter keeps clear under the tray. PowerupBarView re-applies it at
+        // runtime, so this only keeps the scene view honest.
+        private const float PowerupY = HudLayout.PowerupCenterY;
 
         // Result card, top to bottom under the mascot (which ends at about y -167). The menu button
         // stays where the scene has it, below the card.
