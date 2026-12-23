@@ -41,6 +41,9 @@ namespace MergingBlocks.Game.Play
         private float _size;
         private float _alpha = 1f;
         private Tween _resize;
+
+        // 0 resting on the board, 1 held above it: only the shadow shows the difference.
+        private float _lift;
         private int _iceLayers;
 
         // 0 while revealed, 1 while hidden; in between while revealing.
@@ -125,6 +128,8 @@ namespace MergingBlocks.Game.Play
             DOTween.Kill(this);
             transform.DOKill();
             transform.localScale = Vector3.one;
+            transform.localRotation = Quaternion.identity;
+            _lift = 0f;
             _base.transform.localScale = Vector3.one;
             Jelly = jelly;
             _size = size;
@@ -167,6 +172,27 @@ namespace MergingBlocks.Game.Play
             _resize = null;
             _size = size;
             Layout();
+        }
+
+        public void SetLift(float lift)
+        {
+            _lift = lift;
+            PlaceShadow();
+        }
+
+        // Comes back down level: the shadow closes in and any lean straightens out.
+        // Not linked to the object, so it can be nested in a move's sequence.
+        public Tween Settle(float seconds)
+        {
+            return DOTween.Sequence()
+                .Join(DOTween.To(() => _lift, SetLift, 0f, seconds).SetEase(Ease.InQuad))
+                .Join(transform.DOLocalRotate(Vector3.zero, seconds * 0.6f).SetEase(Ease.OutQuad));
+        }
+
+        private void PlaceShadow()
+        {
+            float drop = _skin.ShadowDrop + _skin.HeldShadowDrop * _lift;
+            _shadow.transform.localPosition = new Vector3(0f, -_size * drop, 0f);
         }
 
         public void SetSortingOrder(int order)
@@ -391,7 +417,7 @@ namespace MergingBlocks.Game.Play
             // The shadow sits a little below the jelly, as if lit from above.
             float margin = _skin.ShadowMargin;
             _shadow.size = new Vector2(inner + margin * 2f, inner + margin * 2f);
-            _shadow.transform.localPosition = new Vector3(0f, -_size * _skin.ShadowDrop, 0f);
+            PlaceShadow();
             _shadow.color = WithAlpha(_skin.ShadowColor);
             LayoutIce(inner);
             LayoutMark(inner);

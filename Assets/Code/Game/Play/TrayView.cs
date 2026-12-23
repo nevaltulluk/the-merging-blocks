@@ -144,6 +144,7 @@ namespace MergingBlocks.Game.Play
             view.transform.DOKill();
             DOTween.Sequence()
                 .Append(view.transform.DOMove(_anchors[slot], _skin.ReturnSeconds).SetEase(Ease.OutQuad))
+                .Join(view.Settle(_skin.ReturnSeconds))
                 .Append(view.Squash(_skin.FallSquash, _skin.SquashSeconds))
                 .SetTarget(view.transform)
                 .SetLink(view.gameObject);

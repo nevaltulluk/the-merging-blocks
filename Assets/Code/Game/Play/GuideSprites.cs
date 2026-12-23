@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace MergingBlocks.Game.Play
 {
-    // The two drag guides drawn in code, so they need no art: a white rounded ring for the landing
+    // The two drag guides drawn in code, so they need no art: a white square ring for the landing
     // cell (9-sliced, so it keeps its corners at any size) and a soft-edged fade for the drop beam.
     // The textures are made once; the ring's sprite is remade per board so its line width follows
     // the cell size.
     internal static class GuideSprites
     {
         private const int RingTexture = 64;
-        private const float RingRadius = 16f;
+        private const float RingRadius = 7f;
         private const float RingWidth = 4f;
         private const int BeamTexture = 64;
         // Share of the beam's width, on each side, that fades out to its edge.

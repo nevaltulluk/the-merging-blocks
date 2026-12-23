@@ -18,6 +18,10 @@ namespace MergingBlocks.Game.Play
         // The dragged jelly floats this many cells above the finger, so the finger does not hide it.
         private const float LiftInCells = 1.3f;
         private const float GrowSeconds = 0.12f;
+        // The aimed column holds until the jelly is this far from its middle, in cells. Past half a
+        // cell, so a finger resting on the line between two columns does not flicker between them.
+        private const float ColumnHold = 0.6f;
+        private const float TiltSharpness = 16f;
 
         private readonly Camera _camera;
         private readonly GamePresenter _game;
@@ -28,6 +32,10 @@ namespace MergingBlocks.Game.Play
         private int _slot = -1;
         private JellyView _view;
         private int _column = -1;
+        private Vector2 _grabOffset;
+        private float _heldSeconds;
+        private float _lastX;
+        private float _tilt;
 
         public DragController(Camera camera, GamePresenter game, BoardView board, TrayView tray, FeelPlayer feel)
         {
@@ -92,29 +100,70 @@ namespace MergingBlocks.Game.Play
                 .SetTarget(_view.transform)
                 .SetLink(_view.gameObject);
             _feel.PickedUp();
+            _grabOffset = (Vector2)_view.transform.position - world;
+            _heldSeconds = 0f;
+            _lastX = world.x;
+            _tilt = 0f;
             Move(world);
         }
 
         private void Move(Vector2 world)
         {
             BoardLayout layout = _game.Layout;
-            Vector3 position = world + Vector2.up * layout.CellSize * LiftInCells;
-            _view.transform.position = position;
+            // Aim from where the jelly is heading, so the short rise never changes the column.
+            Vector2 lifted = Vector2.up * layout.CellSize * LiftInCells;
+            Vector3 position = world + lifted;
+            Hold(world, lifted, layout.CellSize);
 
             // Only over the board (or just under it) counts as aiming at a column.
+            int aimed = _column;
             bool overBoard = position.y > layout.Bounds.yMin - layout.CellSize * 0.5f;
-            _column = overBoard ? layout.ColumnAt(position.x) : -1;
+            if (!overBoard)
+            {
+                _column = -1;
+            }
+            else if (_column < 0 || Mathf.Abs(position.x - layout.CellCenter(new Cell(_column, 0)).x) > layout.CellSize * ColumnHold)
+            {
+                _column = layout.ColumnAt(position.x);
+            }
 
             if (_column >= 0 && _game.CanDrop(_slot, _column) && _game.TryGetLanding(_column, out Cell cell))
             {
                 _board.ShowLanding(cell, _view.Jelly, _view.IsHidden);
                 _board.ShowBeam(cell, position.y - _view.Size * 0.5f);
+                if (_column != aimed)
+                {
+                    _feel.Aimed();
+                }
             }
             else
             {
                 _column = -1;
                 _board.HideLanding();
             }
+        }
+
+        // Rises from the tray to above the finger, then stays with it exactly. Its weight shows in the
+        // lean and the shadow, never in lag.
+        private void Hold(Vector2 world, Vector2 lifted, float cell)
+        {
+            JellySkin skin = _board.Skin;
+            float delta = Time.deltaTime;
+            _heldSeconds += delta;
+            float rise = skin.LiftSeconds > 0f ? Mathf.Clamp01(_heldSeconds / skin.LiftSeconds) : 1f;
+            rise = 1f - (1f - rise) * (1f - rise);
+            _view.transform.position = world + Vector2.Lerp(_grabOffset, lifted, rise);
+            _view.SetLift(rise);
+
+            if (delta > 0f)
+            {
+                float speed = (world.x - _lastX) / (cell * delta);
+                float lean = Mathf.Clamp(speed * skin.TiltPerSpeed, -skin.MaxTilt, skin.MaxTilt);
+                _tilt = Mathf.Lerp(_tilt, lean, 1f - Mathf.Exp(-TiltSharpness * delta));
+                _view.transform.localRotation = Quaternion.Euler(0f, 0f, _tilt);
+            }
+
+            _lastX = world.x;
         }
 
         private void End()

@@ -50,6 +50,9 @@ namespace MergingBlocks.Game.Feel
 
         public void PickedUp() => Play(_feel.Pickup, 1f);
 
+        // A quiet tick each time the held jelly moves over another column.
+        public void Aimed() => Play(_feel.Pickup, 1.4f, 0.25f);
+
         public void PutBack() => Play(_feel.PutBack, 1f);
 
         public void Landed(Vector3 position) => Play(_feel.Land, 1f);

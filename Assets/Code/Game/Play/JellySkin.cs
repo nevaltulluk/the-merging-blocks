@@ -108,7 +108,21 @@ namespace MergingBlocks.Game.Play
         // The first link is slow enough to follow; the chain then gathers pace.
         public float JoinSeconds(int round) => Mathf.Max(_blastSeconds, _firstJoinSeconds - _joinSpeedUp * round);
 
+        [Header("Holding a jelly")]
+        [Tooltip("How long a picked up jelly takes to rise from the tray to above the finger.")]
+        [SerializeField, Range(0f, 0.3f)] private float _liftSeconds = 0.1f;
+        [Tooltip("Extra distance to the shadow while held, as a fraction of a cell.")]
+        [SerializeField, Range(0f, 0.4f)] private float _heldShadowDrop = 0.13f;
+        [Tooltip("Degrees it leans back for each cell per second of sideways speed, and the most it leans.")]
+        [SerializeField, Range(0f, 3f)] private float _tiltPerSpeed = 0.9f;
+        [SerializeField, Range(0f, 30f)] private float _maxTilt = 10f;
+        public float LiftSeconds => _liftSeconds;
+        public float HeldShadowDrop => _heldShadowDrop;
+        public float TiltPerSpeed => _tiltPerSpeed;
+        public float MaxTilt => _maxTilt;
+
         [Header("Timing (seconds)")]
+        [Tooltip("A fall of three cells. Longer falls take longer and land harder, shorter ones less.")]
         [SerializeField] private float _dropSeconds = 0.14f;
         [SerializeField] private float _returnSeconds = 0.2f;
         [SerializeField] private float _blastSeconds = 0.22f;

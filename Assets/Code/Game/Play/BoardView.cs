@@ -28,6 +28,7 @@ namespace MergingBlocks.Game.Play
         private JellyView[] _views;
         private JellyView _ghost;
         private SpriteRenderer _landingRing;
+        private Cell _landingCell;
         private SpriteRenderer _beam;
         private JellySkin _skin;
         // Rounds run in sequence. Only simultaneous, disconnected matches need separate skins.
@@ -130,8 +131,18 @@ namespace MergingBlocks.Game.Play
             }
 
             _ghost.transform.position = center;
-            _landingRing.transform.position = center;
-            _landingRing.gameObject.SetActive(true);
+            Transform ring = _landingRing.transform;
+            ring.position = center;
+            // The ring closes onto each new cell, so the change of column is seen, not just found.
+            if (!_landingRing.gameObject.activeSelf || _landingCell != cell)
+            {
+                _landingCell = cell;
+                _landingRing.gameObject.SetActive(true);
+                ring.DOKill();
+                ring.localScale = Vector3.one * 1.16f;
+                ring.DOScale(1f, 0.12f).SetEase(Ease.OutQuad).SetLink(_landingRing.gameObject);
+            }
+
             _beam.gameObject.SetActive(false);
         }
 
@@ -203,8 +214,15 @@ namespace MergingBlocks.Game.Play
             dropped.transform.DOKill();
             dropped.SetSize(Layout.CellSize);
             _views[Index(record.Placed)] = dropped;
-            sequence.Append(dropped.transform.DOMove(landing, _skin.DropSeconds).SetEase(Ease.InQuad));
-            sequence.Join(dropped.Stretch(_skin.DropStretch, _skin.DropSeconds));
+            // Falling takes the square root of the distance, as it does in life, and lands as hard.
+            float cells = Mathf.Abs(dropped.transform.position.y - landing.y) / Layout.CellSize;
+            float weight = Mathf.Clamp(Mathf.Sqrt(cells / 3f), 0.75f, 1.6f);
+            float dropSeconds = _skin.DropSeconds * weight;
+            // It lines up with the column first, then falls straight down it.
+            sequence.Append(dropped.transform.DOMoveY(landing.y, dropSeconds).SetEase(Ease.InQuad));
+            sequence.Join(dropped.transform.DOMoveX(landing.x, dropSeconds * 0.5f).SetEase(Ease.OutQuad));
+            sequence.Join(dropped.Stretch(_skin.DropStretch * weight, dropSeconds));
+            sequence.Join(dropped.Settle(dropSeconds));
             if (effects != null)
             {
                 sequence.AppendCallback(() => effects.Landed(landing));
@@ -213,7 +231,14 @@ namespace MergingBlocks.Game.Play
             // The chain starts while the landing wobble settles, so it does not feel like a wait. A
             // hidden jelly shows its colors as it lands, and the chain waits for that.
             float squashStart = sequence.Duration(false);
-            sequence.Append(dropped.Squash(_skin.LandSquash, _skin.SquashSeconds));
+            sequence.Append(dropped.Squash(_skin.LandSquash * weight, _skin.SquashSeconds));
+            // The jelly it lands on gives a little under it.
+            Cell under = record.Placed.Step(Direction.Down);
+            if (under.Y >= 0 && ViewAt(under) != null)
+            {
+                sequence.Insert(squashStart, ViewAt(under).Squash(_skin.LandSquash * weight * 0.5f, _skin.SquashSeconds));
+            }
+
             float chainStart = squashStart + _skin.SquashSeconds * 0.45f;
             if (dropped.IsHidden)
             {
