@@ -23,28 +23,31 @@ MonoBehaviour:
   _cellInset: {fileID: 21300000, guid: 24d6e6c26ce7427f9206bd3336b34efc, type: 3}
   _boardFrame: {fileID: 21300000, guid: b8c357cc8cff4d149f39c59acfbc6fa1, type: 3}
   _colors:
-  - {r: 1, g: 0.29, b: 0.18, a: 1}
-  - {r: 0.17, g: 0.55, b: 0.98, a: 1}
-  - {r: 0.42, g: 0.95, b: 0.11, a: 1}
+  - {r: 1, g: 0.235, b: 0.29, a: 1}
+  - {r: 0.155, g: 0.56, b: 1, a: 1}
+  - {r: 0.37, g: 0.90, b: 0.20, a: 1}
   - {r: 0.99, g: 0.87, b: 0.15, a: 1}
   - {r: 0.64, g: 0.3, b: 0.98, a: 1}
   - {r: 1, g: 0.56, b: 0.1, a: 1}
   - {r: 0.1, g: 0.86, b: 0.93, a: 1}
   - {r: 1, g: 0.36, b: 0.72, a: 1}
-  _boardColor: {r: 0, g: 0.2156863, b: 0.6117647, a: 1}
-  _cellColor: {r: 0.0352941, g: 0.1411765, b: 0.3294118, a: 1}
+  _boardColor: {r: 0.235, g: 0.305, b: 0.715, a: 1}
+  _cellColor: {r: 0.085, g: 0.152, b: 0.337, a: 1}
   _highlightColor: {r: 1, g: 1, b: 1, a: 0.18}
-  _jellyBaseColor: {r: 0.07, g: 0.06, b: 0.11, a: 0.6}
+  _jellyBaseColor: {r: 0.07, g: 0.06, b: 0.11, a: 0.13}
   _ghostAlpha: 0.45
   _shadowColor: {r: 0, g: 0, b: 0, a: 0.3}
   _shineAlpha: 0.25
   _cellPadding: 0.015
   _jellyPadding: 0.018
-  _pieceGap: 0.018
-  _shadowDrop: 0.025
+  _pieceGap: 0.009
+  _shadowDrop: 0.035
   _boardPadding: 0.1
   _dropSeconds: 0.14
   _returnSeconds: 0.2
+  _joinShader: {fileID: 4800000, guid: d9cedae333d54a6a9c90fd62df25c910, type: 3}
+  _firstJoinSeconds: 0.32
+  _joinSpeedUp: 0.03
   _blastSeconds: 0.22
   _expandSeconds: 0.18
   _fallSecondsPerCell: 0.07

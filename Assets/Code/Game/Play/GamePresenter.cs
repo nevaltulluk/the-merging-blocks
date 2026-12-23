@@ -198,8 +198,8 @@ namespace MergingBlocks.Game.Play
                 _owner._screen.ShowMoveProgress(_owner._session.Goal, _owner._record, round + 1);
             }
 
-            public void Blasted(Vector3 position, Color color, int colorIndex, int round) =>
-                _owner._feel.Blasted(position, color, colorIndex, round);
+            public void Blasted(Vector3 position, Color color, int colorIndex, int round, bool sharedSurface = false) =>
+                _owner._feel.Blasted(position, color, colorIndex, round, sharedSurface);
 
             public void Cracked(Vector3 position, Color color, bool thawed) =>
                 _owner._feel.Cracked(position, color, thawed);

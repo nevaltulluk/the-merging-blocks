@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MergingBlocks.Game.Feel
 {
-    // Everything about how a move feels rather than looks: sounds, pop bursts, combo text, camera shake
+    // Everything about how a move feels rather than looks: sounds, pop bursts, the chain count, camera shake
     // and haptics. One asset, so each clip and number can be swapped or tuned without touching code.
     // Any clip left empty is simply not played.
     [CreateAssetMenu(menuName = "Merging Blocks/Game Feel", fileName = "GameFeel")]
@@ -19,14 +19,11 @@ namespace MergingBlocks.Game.Feel
         [SerializeField] private AudioClip _lose;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
 
-        [Tooltip("Each color pops a little higher than the one before it, so colors sound different.")]
-        [SerializeField, Range(0f, 0.2f)] private float _popPitchPerColor = 0.07f;
-
-        [Tooltip("Pops and the combo sound rise with each link of a chain.")]
-        [SerializeField, Range(0f, 0.3f)] private float _pitchPerChain = 0.1f;
+        [Tooltip("Semitones above the clip for each link of a chain, so a long chain plays a rising tune. The last one repeats.")]
+        [SerializeField] private int[] _chainNotes = { 0, 2, 4, 7, 9, 12, 14, 16 };
 
         [Header("Pop bursts")]
-        [Tooltip("A white dot, tinted with the piece's color.")]
+        [Tooltip("A small white chip, tinted with the piece's color.")]
         [SerializeField] private Sprite _particle;
         [SerializeField, Range(0, 24)] private int _burstCount = 16;
         [Tooltip("How far the drops fly before drag stops them, in cells.")]
@@ -38,23 +35,18 @@ namespace MergingBlocks.Game.Feel
         [SerializeField, Range(0f, 1f)] private float _particleSize = 0.24f;
         [SerializeField] private float _burstSeconds = 0.4f;
 
-        [Header("Combo text")]
+        [Header("Chain count (stamped where the link popped, in its color)")]
+        [Tooltip("The block the count sits on: the jelly body and its material, tinted with the link's color.")]
+        [SerializeField] private Sprite _chainPlate;
+        [SerializeField] private Material _chainPlateMaterial;
         [SerializeField] private TMP_FontAsset _comboFont;
-        [SerializeField] private string[] _comboWords = { "Nice!", "Great!", "Amazing!", "Incredible!" };
-        [SerializeField] private Color[] _comboColors =
-        {
-            new Color(1f, 0.93f, 0.55f),
-            new Color(1f, 0.75f, 0.35f),
-            new Color(1f, 0.5f, 0.55f),
-            new Color(0.85f, 0.55f, 1f)
-        };
-        [SerializeField] private Color _comboOutline = new Color(0.10f, 0.09f, 0.17f);
-        [Tooltip("Font size for the first combo; each further link adds Combo Size Step.")]
-        [SerializeField] private float _comboSize = 10f;
-        [SerializeField] private float _comboSizeStep = 1.5f;
-        [Tooltip("The combo text stops growing at this size, so very long chains still fit the board.")]
-        [SerializeField] private float _comboMaxSize = 16f;
-        [SerializeField] private float _comboSeconds = 0.9f;
+        [Tooltip("Dilated font material drawn behind the number as its thick outline, as in the HUD.")]
+        [SerializeField] private Material _chainOutlineMaterial;
+        [Tooltip("Width of the x2 block, in cells; each further link adds Chain Count Step.")]
+        [SerializeField, Range(0.2f, 3f)] private float _chainCountSize = 0.85f;
+        [SerializeField, Range(0f, 1f)] private float _chainCountStep = 0.12f;
+        [SerializeField, Range(0.2f, 4f)] private float _chainCountMaxSize = 1.4f;
+        [SerializeField] private float _chainCountSeconds = 0.75f;
 
         [Header("Camera shake")]
         [Tooltip("Chains this long or longer shake the camera, a little harder with each further link.")]
@@ -79,8 +71,17 @@ namespace MergingBlocks.Game.Feel
         public AudioClip Win => _win;
         public AudioClip Lose => _lose;
         public float Volume => _volume;
-        public float PopPitchPerColor => _popPitchPerColor;
-        public float PitchPerChain => _pitchPerChain;
+
+        // round is 0 for the first link.
+        public float ChainPitch(int round)
+        {
+            if (_chainNotes == null || _chainNotes.Length == 0)
+            {
+                return 1f;
+            }
+
+            return Mathf.Pow(2f, _chainNotes[Mathf.Clamp(round, 0, _chainNotes.Length - 1)] / 12f);
+        }
 
         public Sprite Particle => _particle;
         public int BurstCount => _burstCount;
@@ -90,12 +91,15 @@ namespace MergingBlocks.Game.Feel
         public float ParticleSize => _particleSize;
         public float BurstSeconds => _burstSeconds;
 
+        public Sprite ChainPlate => _chainPlate;
+        public Material ChainPlateMaterial => _chainPlateMaterial;
         public TMP_FontAsset ComboFont => _comboFont;
-        public Color ComboOutline => _comboOutline;
-        public float ComboSize => _comboSize;
-        public float ComboSizeStep => _comboSizeStep;
-        public float ComboMaxSize => _comboMaxSize;
-        public float ComboSeconds => _comboSeconds;
+        public Material ChainOutlineMaterial => _chainOutlineMaterial;
+        public float ChainCountSeconds => _chainCountSeconds;
+
+        // In cells. chain is 2 for the second link, the first one that is counted.
+        public float ChainCountSize(int chain) =>
+            Mathf.Min(_chainCountMaxSize, _chainCountSize + _chainCountStep * (chain - 2));
 
         public int ShakeFromChain => _shakeFromChain;
         public float ShakeStrength => _shakeStrength;
@@ -106,15 +110,5 @@ namespace MergingBlocks.Game.Feel
 
         public bool Haptics => _haptics;
         public int HapticsFromChain => _hapticsFromChain;
-
-        // chain is 2 for the first combo (the second link of a chain).
-        public string ComboWord(int chain) => Pick(_comboWords, chain - 2, "Combo!");
-
-        public Color ComboColor(int chain) => Pick(_comboColors, chain - 2, Color.white);
-
-        private static T Pick<T>(T[] values, int index, T fallback)
-        {
-            return values == null || values.Length == 0 ? fallback : values[Mathf.Clamp(index, 0, values.Length - 1)];
-        }
     }
 }

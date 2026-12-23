@@ -6,9 +6,8 @@ using UnityEngine;
 
 namespace MergingBlocks.Game.Play
 {
-    // Draws one jelly: a soft shadow, a base, and one rounded rectangle per color piece with a gloss on
-    // top (the faked 3D look). Pieces are laid out from the jelly's quarter masks, so a 2x1 piece is one
-    // wide shape, not two squares. The shadow and the glosses are made here, not in the prefab.
+    // Each quarter mask draws one continuous surface, with a shadow under the whole jelly.
+    // The material shapes the reflections. Skins without a material use a shine sprite.
     //
     // The tween methods update the view's idea of the jelly as soon as they are called, not when the
     // tween plays. A move's animation is built in order up front, so each call sees the state the
@@ -41,6 +40,7 @@ namespace MergingBlocks.Game.Play
         private JellySkin _skin;
         private float _size;
         private float _alpha = 1f;
+        private Tween _resize;
         private int _iceLayers;
 
         // 0 while revealed, 1 while hidden; in between while revealing.
@@ -69,7 +69,7 @@ namespace MergingBlocks.Game.Play
                     _pieces[i].sharedMaterial = skin.JellyMaterial;
                 }
                 _shines[i] = CreateRenderer("Shine", _pieces[i].transform, skin.JellyShine);
-                _shines[i].gameObject.SetActive(skin.JellyShine != null);
+                _shines[i].gameObject.SetActive(skin.JellyShine != null && skin.JellyMaterial == null);
             }
 
             _ice = CreateRenderer("Ice", transform, skin.IceOverlay);
@@ -150,11 +150,23 @@ namespace MergingBlocks.Game.Play
         // Resizes in place, keeping the jelly (used when it moves between the tray and the board).
         public Tween ResizeTo(float size, float seconds)
         {
-            return DOTween.To(() => _size, value =>
+            _resize?.Kill();
+            _resize = DOTween.To(() => _size, value =>
             {
                 _size = value;
                 Layout();
             }, size, seconds).SetTarget(this).SetLink(gameObject);
+            return _resize;
+        }
+
+        // At once, dropping any resize still running. A quick flick can drop a jelly before it has
+        // grown to board size, and the move's tweens are built from the size it has at that moment.
+        public void SetSize(float size)
+        {
+            _resize?.Kill();
+            _resize = null;
+            _size = size;
+            Layout();
         }
 
         public void SetSortingOrder(int order)
@@ -266,6 +278,15 @@ namespace MergingBlocks.Game.Play
         {
             _alpha = alpha;
             Layout();
+        }
+
+        // Retire the colour when building the move, but leave its sprite visible until
+        // the shared surface takes over at playback. Show resets it when the view is reused.
+        public SpriteRenderer TakeForJoin(JellyColor color)
+        {
+            int index = IndexOf(color);
+            _pieceColors[index] = JellyColor.None;
+            return _pieces[index];
         }
 
         // The piece of this color reaches toward the pieces it matched (`toward`, in cells: one unit
@@ -457,7 +478,9 @@ namespace MergingBlocks.Game.Play
                 // Reuse the block and preserve SpriteRenderer properties. No per-piece material instances.
                 _pieceProperties ??= new MaterialPropertyBlock();
                 _pieces[index].GetPropertyBlock(_pieceProperties);
-                _pieceProperties.SetVector(PieceSizeId, new Vector4(size.x, size.y, 0f, 0f));
+                // Each half or quarter tells the shader which edges meet another color.
+                Vector3 offset = _pieces[index].transform.localPosition * (4f / Mathf.Max(InnerSize, 0.001f));
+                _pieceProperties.SetVector(PieceSizeId, new Vector4(size.x, size.y, offset.x, offset.y));
                 _pieces[index].SetPropertyBlock(_pieceProperties);
             }
         }

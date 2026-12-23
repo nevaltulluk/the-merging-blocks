@@ -30,6 +30,20 @@ namespace MergingBlocks.Game.Play
         private SpriteRenderer _landingRing;
         private SpriteRenderer _beam;
         private JellySkin _skin;
+        // Rounds run in sequence. Only simultaneous, disconnected matches need separate skins.
+        private readonly List<JellyJoin> _joins = new List<JellyJoin>();
+        private readonly List<int> _group = new List<int>();
+        private bool[] _visited = System.Array.Empty<bool>();
+
+        private void OnDestroy()
+        {
+            foreach (var join in _joins) join.Dispose();
+        }
+
+        private void HideJoins()
+        {
+            foreach (var join in _joins) join.Hide();
+        }
 
         public BoardLayout Layout { get; private set; }
 
@@ -181,11 +195,13 @@ namespace MergingBlocks.Game.Play
         public Sequence PlayMove(MoveRecord record, JellyView dropped, IMoveEffects effects = null)
         {
             Sequence sequence = DOTween.Sequence().SetLink(gameObject);
+            sequence.OnKill(HideJoins);
             HideLanding();
 
             Vector3 landing = Layout.CellCenter(record.Placed);
             dropped.SetSortingOrder(JellyOrder);
             dropped.transform.DOKill();
+            dropped.SetSize(Layout.CellSize);
             _views[Index(record.Placed)] = dropped;
             sequence.Append(dropped.transform.DOMove(landing, _skin.DropSeconds).SetEase(Ease.InQuad));
             sequence.Join(dropped.Stretch(_skin.DropStretch, _skin.DropSeconds));
@@ -216,28 +232,19 @@ namespace MergingBlocks.Game.Play
         // Builds one round from `start`, and returns when it ends.
         private float PlayRound(Sequence sequence, ResolveRound round, int index, float start, IMoveEffects effects)
         {
+            int blasts = round.Blasts.Count;
+            bool fuse = _skin.JoinShader != null && _skin.JoinShader.isSupported;
+            float duration = fuse ? _skin.JoinSeconds(index) : _skin.BlastSeconds;
+            float popAt = start + duration * (fuse ? JellyJoin.Snap : 0.5f);
             if (effects != null)
-            {
-                int blasts = round.Blasts.Count;
-                sequence.InsertCallback(start, () => effects.RoundStarted(index, blasts));
-            }
+                sequence.InsertCallback(fuse ? popAt : start, () => effects.RoundStarted(index, blasts));
 
-            foreach (PieceBlast blast in round.Blasts)
-            {
-                JellyView view = ViewAt(blast.Cell);
-                Vector2 toward = MatchDirection(round, blast);
-                if (effects != null && view.TryGetPiece(blast.Color, out Transform piece))
-                {
-                    Color color = _skin.ColorOf(blast.Color);
-                    int colorIndex = blast.Color.Index;
-                    sequence.InsertCallback(start + _skin.BlastSeconds * 0.5f,
-                        () => effects.Blasted(piece.position, color, colorIndex, index));
-                }
+            if (fuse)
+                PlayJoins(sequence, round, index, start, duration, effects);
+            else
+                PlaySeparateBlasts(sequence, round, index, start, popAt, effects);
 
-                sequence.Insert(start, view.Blast(blast.Color, toward));
-            }
-
-            float afterBlast = start + _skin.BlastSeconds;
+            float afterBlast = start + duration;
             foreach (Cell cleared in round.Cleared)
             {
                 JellyView view = ViewAt(cleared);
@@ -246,13 +253,15 @@ namespace MergingBlocks.Game.Play
                 sequence.InsertCallback(afterBlast + _skin.BlastSeconds * 0.5f, () => Release(view));
             }
 
+            // The space opens at the snap. Let the survivors push into it immediately.
+            float expandAt = fuse ? popAt : afterBlast;
             foreach (JellyExpand expand in round.Expands)
             {
-                sequence.Insert(afterBlast, ViewAt(expand.Cell).ExpandTo(expand.After));
+                sequence.Insert(expandAt, ViewAt(expand.Cell).ExpandTo(expand.After));
             }
 
             // Ice cracks as the blasts next to it pop.
-            float crackAt = start + _skin.BlastSeconds * 0.5f;
+            float crackAt = popAt;
             foreach (IceCrack crack in round.Cracks)
             {
                 JellyView view = ViewAt(crack.Cell);
@@ -292,6 +301,75 @@ namespace MergingBlocks.Game.Play
             }
 
             return end;
+        }
+
+        // Group only the pieces already selected by the resolver. Equal colours separated by
+        // a gap or a diagonal get independent centres, even when they clear in the same frame.
+        private void PlayJoins(Sequence sequence, ResolveRound round, int index,
+            float start, float duration, IMoveEffects effects)
+        {
+            var blasts = round.Blasts;
+            if (_visited.Length < blasts.Count) _visited = new bool[blasts.Count];
+            System.Array.Clear(_visited, 0, blasts.Count);
+            int slot = 0;
+            for (int seed = 0; seed < blasts.Count; seed++)
+            {
+                if (_visited[seed]) continue;
+                _group.Clear();
+                _group.Add(seed);
+                _visited[seed] = true;
+                for (int cursor = 0; cursor < _group.Count; cursor++)
+                {
+                    var source = blasts[_group[cursor]];
+                    for (int i = seed + 1; i < blasts.Count; i++)
+                    {
+                        if (_visited[i] || !Connected(source, blasts[i])) continue;
+                        _visited[i] = true;
+                        _group.Add(i);
+                    }
+                }
+
+                if (slot == _joins.Count) _joins.Add(new JellyJoin(transform, _skin.JoinShader));
+                // The entire chain is scheduled before playback. Capture sprite references now,
+                // and let the surface sample their positions after any falls or reveals.
+                var pieces = new SpriteRenderer[_group.Count];
+                for (int i = 0; i < pieces.Length; i++)
+                {
+                    var blast = blasts[_group[i]];
+                    pieces[i] = ViewAt(blast.Cell).TakeForJoin(blast.Color);
+                }
+
+                JellyColor color = blasts[seed].Color;
+                sequence.Insert(start, _joins[slot++].Play(pieces, Layout.CellSize, duration, _skin.ExpandSeconds, index,
+                    position => effects?.Blasted(position, _skin.ColorOf(color), color.Index, index, true)));
+            }
+        }
+
+        private static bool Connected(PieceBlast a, PieceBlast b)
+        {
+            if (a.Color != b.Color) return false;
+            foreach (Direction side in Directions.All)
+                if (a.Cell.Step(side) == b.Cell) return Touches(a.Quarters, b.Quarters, side);
+            return false;
+        }
+
+        private void PlaySeparateBlasts(Sequence sequence, ResolveRound round, int index,
+            float start, float popAt, IMoveEffects effects)
+        {
+            foreach (PieceBlast blast in round.Blasts)
+            {
+                JellyView view = ViewAt(blast.Cell);
+                Vector2 toward = MatchDirection(round, blast);
+                if (effects != null && view.TryGetPiece(blast.Color, out Transform piece))
+                {
+                    Color color = _skin.ColorOf(blast.Color);
+                    int colorIndex = blast.Color.Index;
+                    sequence.InsertCallback(popAt,
+                        () => effects.Blasted(piece.position, color, colorIndex, index));
+                }
+
+                sequence.Insert(start, view.Blast(blast.Color, toward));
+            }
         }
 
         // Which way a blasting piece reaches: one unit toward each neighbour whose piece of the same

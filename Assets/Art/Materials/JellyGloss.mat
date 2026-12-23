@@ -37,15 +37,16 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Gloss: 0.55
-    - _SoftReflection: 0.05
-    - _Depth: 0.24
-    - _BevelWidth: 0.12
-    - _CornerRadius: 0.15
+    - _Gloss: 0.6
+    - _SoftReflection: 0.1
+    - _Depth: 0.34
+    - _BevelWidth: 0.022
+    - _LipHeight: 0.075
+    - _CornerRadius: 0.05
     - PixelSnap: 0
     - _EnableExternalAlpha: 0
     m_Colors:
-    - _PieceSize: {r: 1, g: 1, b: 0, a: 0}
+    - _PieceSize: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _Flip: {r: 1, g: 1, b: 1, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}

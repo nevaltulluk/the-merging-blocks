@@ -20,29 +20,20 @@ MonoBehaviour:
   _win: {fileID: 8300000, guid: a001f173741f34625abc969f036d42ce, type: 3}
   _lose: {fileID: 8300000, guid: 8e22cdbabf1e94f6ea86516da7074d70, type: 3}
   _volume: 0.8
-  _popPitchPerColor: 0.07
-  _pitchPerChain: 0.1
-  _particle: {fileID: 21300000, guid: d48a3197c2adb458ca24d50d64ca840f, type: 3}
+  _chainNotes: 00000000020000000400000007000000090000000c0000000e00000010000000
+  _particle: {fileID: 21300000, guid: 134c9ff20b3ad466ca19e09575939f89, type: 3}
   _burstCount: 16
   _burstRadius: 0.75
-  _particleSize: 0.24
+  _particleSize: 0.17
   _burstSeconds: 0.4
+  _chainPlate: {fileID: 21300000, guid: 80100f7930cc47de878a77a39766e47e, type: 3}
+  _chainPlateMaterial: {fileID: 2100000, guid: 54f0a362f09a48cc99e047c6fb88bb44, type: 2}
   _comboFont: {fileID: 11400000, guid: 95f68c075a6504fb5974227684c95a8e, type: 2}
-  _comboWords:
-  - Nice!
-  - Great!
-  - Amazing!
-  - Incredible!
-  _comboColors:
-  - {r: 1, g: 0.93, b: 0.55, a: 1}
-  - {r: 1, g: 0.75, b: 0.35, a: 1}
-  - {r: 1, g: 0.5, b: 0.55, a: 1}
-  - {r: 0.85, g: 0.55, b: 1, a: 1}
-  _comboOutline: {r: 0.1, g: 0.09, b: 0.17, a: 1}
-  _comboSize: 10
-  _comboSizeStep: 1.5
-  _comboMaxSize: 16
-  _comboSeconds: 0.9
+  _chainOutlineMaterial: {fileID: 2100000, guid: be59a236251e940c4a9f2f78d6e9b829, type: 2}
+  _chainCountSize: 0.85
+  _chainCountStep: 0.12
+  _chainCountMaxSize: 1.4
+  _chainCountSeconds: 0.75
   _shakeFromChain: 3
   _shakeStrength: 0.1
   _shakeGrowth: 0.4

@@ -9,8 +9,8 @@ using Random = UnityEngine.Random;
 
 namespace MergingBlocks.Game.Feel
 {
-    // Plays the feedback for what happens on the board: sounds, a burst of dots for every popped piece,
-    // combo text that grows with the chain, a camera shake on big chains, and a buzz on phones. Its
+    // Plays the feedback for what happens on the board: sounds, a burst of chips, a chain
+    // count stamped on the spot that popped, a camera shake on big chains, and a buzz on phones. Its
     // objects are made on first use, under the board, so they go with the scene.
     public sealed class FeelPlayer : IMoveEffects, IDisposable
     {
@@ -18,6 +18,8 @@ namespace MergingBlocks.Game.Feel
         private const int PopsPerRound = 3;
         private const int ParticleOrder = 250;
         private const int ComboOrder = 300;
+
+        private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
 
         private readonly GameFeel _feel;
         private readonly BoardView _board;
@@ -29,8 +31,12 @@ namespace MergingBlocks.Game.Feel
         private int _nextVoice;
         private int _popsThisRound;
         private int _shakesThisMove;
+        private int _countedRound;
 
+        private Transform _count;
+        private SpriteRenderer _countPlate;
         private TextMeshPro _combo;
+        private TextMeshPro _comboBack;
         private Sequence _comboTween;
         private Tween _shake;
         private Vector3 _cameraHome;
@@ -61,8 +67,7 @@ namespace MergingBlocks.Game.Feel
             int chain = round + 1;
             if (chain >= 2)
             {
-                ShowCombo(chain);
-                Play(_feel.Combo, 1f + _feel.PitchPerChain * (chain - 2));
+                Play(_feel.Combo, _feel.ChainPitch(round));
             }
 
             if (chain >= _feel.ShakeFromChain)
@@ -76,14 +81,25 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
-        public void Blasted(Vector3 position, Color color, int colorIndex, int round)
+        public void Blasted(Vector3 position, Color color, int colorIndex, int round, bool sharedSurface = false)
         {
-            Burst(position, color);
+            if (!sharedSurface)
+                Burst(position, color);
+
+            // One count per link, on the first pop, so the eye is already there.
+            if (round != _countedRound)
+            {
+                _countedRound = round;
+                if (round > 0)
+                {
+                    ShowCount(round + 1, position, color);
+                }
+            }
 
             // A round can pop many pieces at the same moment; a few voices say it, more just clip.
             if (_popsThisRound++ < PopsPerRound)
             {
-                Play(_feel.Pop, 1f + _feel.PopPitchPerColor * (colorIndex - 1) + _feel.PitchPerChain * round);
+                Play(_feel.Pop, _feel.ChainPitch(round));
             }
         }
 
@@ -145,6 +161,7 @@ namespace MergingBlocks.Game.Feel
                 SpriteRenderer dot = TakeParticle();
                 dot.color = color;
                 dot.transform.position = position;
+                dot.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 90f));
                 dot.transform.localScale = Vector3.one * scale * Random.Range(0.5f, 1.25f);
 
                 // Out in a ring, a little more upward than down, fast at first and slowed by drag
@@ -168,38 +185,42 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
-        private void ShowCombo(int chain)
+        private void ShowCount(int chain, Vector3 position, Color color)
         {
             EnsureRoot();
-            if (_combo == null)
+            if (_count == null)
             {
-                _combo = CreateComboText();
+                CreateCount();
             }
 
             Rect bounds = _board.Layout.Bounds;
-            Vector3 start = new Vector3(bounds.center.x, bounds.center.y + bounds.height * 0.15f, 0f);
-            float seconds = _feel.ComboSeconds;
+            float size = _feel.ChainCountSize(chain) * _board.Layout.CellSize;
+            // Keep the whole block on the board when the pop is in an edge column or row.
+            float margin = size * 0.6f;
+            position.x = Mathf.Clamp(position.x, bounds.xMin + margin, bounds.xMax - margin);
+            position.y = Mathf.Clamp(position.y, bounds.yMin + margin, bounds.yMax - margin);
+            position.z = 0f;
 
             _comboTween?.Kill();
-            _combo.gameObject.SetActive(true);
-            _combo.text = $"{_feel.ComboWord(chain)}\n<size=60%>Combo x{chain}</size>";
-            _combo.color = _feel.ComboColor(chain);
-            // Grows with the chain up to a cap, and shrinks further if the words would run past the board.
-            _combo.rectTransform.sizeDelta = new Vector2(bounds.width, Mathf.Max(4f, bounds.height * 0.5f));
-            _combo.enableAutoSizing = true;
-            _combo.fontSizeMin = 1f;
-            _combo.fontSizeMax = Mathf.Min(_feel.ComboMaxSize, _feel.ComboSize + _feel.ComboSizeStep * (chain - 2));
-            _combo.alpha = 1f;
-            _combo.transform.position = start;
-            _combo.transform.localScale = Vector3.zero;
+            Transform count = _count;
+            count.gameObject.SetActive(true);
+            color.a = 1f;
+            _countPlate.color = color;
+            _combo.text = _comboBack.text = $"x{chain}";
+            count.position = position;
+            // Tilted, a little the other way each link, so it never reads as a piece on the board.
+            count.rotation = Quaternion.Euler(0f, 0f, chain % 2 == 0 ? 7f : -7f);
+            count.localScale = Vector3.one * (size * 1.7f);
 
-            TextMeshPro text = _combo;
+            // Stamped down onto the board, held long enough to read, then gone. It never drifts.
+            float seconds = _feel.ChainCountSeconds;
             _comboTween = DOTween.Sequence()
-                .Append(text.transform.DOScale(1f, seconds * 0.3f).SetEase(Ease.OutBack, 2.5f))
-                .Join(text.transform.DOMoveY(start.y + _board.Layout.CellSize * 0.8f, seconds).SetEase(Ease.OutQuad))
-                .Insert(seconds * 0.6f, DOTween.To(() => text.alpha, value => text.alpha = value, 0f, seconds * 0.4f))
-                .OnComplete(() => text.gameObject.SetActive(false))
-                .SetLink(text.gameObject);
+                .Append(count.DOScale(size, seconds * 0.12f).SetEase(Ease.InQuad))
+                .Append(count.DOPunchScale(new Vector3(0.14f, -0.14f, 0f) * size, seconds * 0.28f, 6, 0.5f))
+                .AppendInterval(seconds * 0.4f)
+                .Append(count.DOScale(0f, seconds * 0.2f).SetEase(Ease.InBack))
+                .OnComplete(() => count.gameObject.SetActive(false))
+                .SetLink(count.gameObject);
         }
 
         private void Shake(int chain)
@@ -219,7 +240,11 @@ namespace MergingBlocks.Game.Feel
                              * Mathf.Pow(_feel.ShakeRepeatFalloff, _shakesThisMove++);
             Vector3 home = _cameraHome;
             _shake = camera.DOShakePosition(_feel.ShakeSeconds, new Vector3(strength, strength, 0f), 18, 90f, false, true)
-                .OnKill(() => camera.position = home)
+                .OnKill(() =>
+                {
+                    // A scene change can destroy the camera before the shake is cancelled.
+                    if (camera != null) camera.position = home;
+                })
                 .SetLink(camera.gameObject);
         }
 
@@ -248,11 +273,43 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
-        private TextMeshPro CreateComboText()
+        // One unit wide, so its scale is its size: a block with the number on its face.
+        private void CreateCount()
         {
-            GameObject go = new GameObject("Combo");
-            go.transform.SetParent(_root, false);
-            TextMeshPro text = go.AddComponent<TextMeshPro>();
+            _count = new GameObject("Chain count").transform;
+            _count.SetParent(_root, false);
+
+            _countPlate = new GameObject("Plate").AddComponent<SpriteRenderer>();
+            _countPlate.transform.SetParent(_count, false);
+            _countPlate.sprite = _feel.ChainPlate;
+            _countPlate.drawMode = SpriteDrawMode.Sliced;
+            _countPlate.size = Vector2.one;
+            _countPlate.sortingOrder = ComboOrder;
+            if (_feel.ChainPlateMaterial != null)
+            {
+                _countPlate.sharedMaterial = _feel.ChainPlateMaterial;
+                MaterialPropertyBlock block = new MaterialPropertyBlock();
+                _countPlate.GetPropertyBlock(block);
+                block.SetVector(PieceSizeId, new Vector4(1f, 1f, 0f, 0f));
+                _countPlate.SetPropertyBlock(block);
+            }
+
+            _comboBack = CreateNumber("Number outline", ComboOrder + 1);
+            if (_feel.ChainOutlineMaterial != null)
+            {
+                _comboBack.fontSharedMaterial = _feel.ChainOutlineMaterial;
+            }
+
+            _combo = CreateNumber("Number", ComboOrder + 2);
+            _count.gameObject.SetActive(false);
+        }
+
+        private TextMeshPro CreateNumber(string name, int order)
+        {
+            TextMeshPro text = new GameObject(name).AddComponent<TextMeshPro>();
+            text.transform.SetParent(_count, false);
+            // The lip takes the bottom of the block, so the middle of the face is a little higher.
+            text.transform.localPosition = new Vector3(0f, 0.04f, 0f);
             if (_feel.ComboFont != null)
             {
                 text.font = _feel.ComboFont;
@@ -260,11 +317,13 @@ namespace MergingBlocks.Game.Feel
 
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.rectTransform.sizeDelta = new Vector2(12f, 4f);
-            text.sortingOrder = ComboOrder;
-            text.outlineWidth = 0.22f;
-            text.outlineColor = _feel.ComboOutline;
-            go.SetActive(false);
+            text.rectTransform.sizeDelta = new Vector2(0.86f, 0.8f);
+            // Shrinks to fit from x10 on.
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 1f;
+            text.fontSizeMax = 6.2f;
+            text.color = Color.white;
+            text.sortingOrder = order;
             return text;
         }
 

@@ -98,6 +98,16 @@ namespace MergingBlocks.Game.Play
         [SerializeField, Range(0f, 0.3f)] private float _shadowDrop = 0.025f;
         [SerializeField, Range(0f, 0.3f)] private float _boardPadding = 0.1f;
 
+        [Header("Jelly fusion")]
+        [SerializeField] private Shader _joinShader;
+        [SerializeField, Min(0.1f)] private float _firstJoinSeconds = 0.32f;
+        [Tooltip("Each further link of a chain fuses this much sooner, down to Blast Seconds.")]
+        [SerializeField, Range(0f, 0.1f)] private float _joinSpeedUp = 0.03f;
+        public Shader JoinShader => _joinShader;
+
+        // The first link is slow enough to follow; the chain then gathers pace.
+        public float JoinSeconds(int round) => Mathf.Max(_blastSeconds, _firstJoinSeconds - _joinSpeedUp * round);
+
         [Header("Timing (seconds)")]
         [SerializeField] private float _dropSeconds = 0.14f;
         [SerializeField] private float _returnSeconds = 0.2f;
