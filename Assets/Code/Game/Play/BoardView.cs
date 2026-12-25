@@ -246,6 +246,11 @@ namespace MergingBlocks.Game.Play
             if (dropped.IsHidden)
             {
                 sequence.Insert(squashStart, dropped.Reveal());
+                if (effects != null)
+                {
+                    sequence.InsertCallback(squashStart, () => effects.Uncovered(landing));
+                }
+
                 chainStart = Mathf.Max(chainStart, squashStart + _skin.RevealSeconds);
             }
 

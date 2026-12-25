@@ -44,5 +44,10 @@ MonoBehaviour:
   _finishStrength: 0.26
   _finishCountScale: 1.3
   _finishCountHold: 1.5
+  _shardSpeed: 3.8
+  _shardSeconds: 0.55
+  _coverSpeed: 10
+  _coverSeconds: 0.5
+  _pieceGravity: 20
   _haptics: 1
   _hapticsFromChain: 3

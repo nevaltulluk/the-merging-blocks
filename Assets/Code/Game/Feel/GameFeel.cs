@@ -68,6 +68,16 @@ namespace MergingBlocks.Game.Feel
         [Tooltip("How much longer the last count stays than the others.")]
         [SerializeField, Range(1f, 3f)] private float _finishCountHold = 1.5f;
 
+        [Header("Broken ice and mystery covers")]
+        [Tooltip("How fast pieces of ice fly out, in cells per second.")]
+        [SerializeField, Range(0f, 10f)] private float _shardSpeed = 3.8f;
+        [SerializeField, Range(0.1f, 1.5f)] private float _shardSeconds = 0.55f;
+        [Tooltip("How fast a mystery cover is thrown up, in cells per second.")]
+        [SerializeField, Range(0f, 20f)] private float _coverSpeed = 10f;
+        [SerializeField, Range(0.1f, 1.5f)] private float _coverSeconds = 0.5f;
+        [Tooltip("Pull down on both, in cells per second squared.")]
+        [SerializeField, Range(0f, 40f)] private float _pieceGravity = 20f;
+
         [Header("Haptics (phones only)")]
         [SerializeField] private bool _haptics = true;
         [SerializeField, Min(1)] private int _hapticsFromChain = 3;
@@ -121,6 +131,12 @@ namespace MergingBlocks.Game.Feel
         public float FinishStrength => _finishStrength;
         public float FinishCountScale => _finishCountScale;
         public float FinishCountHold => _finishCountHold;
+
+        public float ShardSpeed => _shardSpeed;
+        public float ShardSeconds => _shardSeconds;
+        public float CoverSpeed => _coverSpeed;
+        public float CoverSeconds => _coverSeconds;
+        public float PieceGravity => _pieceGravity;
 
         public bool Haptics => _haptics;
         public int HapticsFromChain => _hapticsFromChain;

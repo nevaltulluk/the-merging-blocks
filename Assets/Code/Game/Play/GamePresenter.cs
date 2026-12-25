@@ -194,6 +194,8 @@ namespace MergingBlocks.Game.Play
 
             public void Landed(Vector3 position) => _owner._feel.Landed(position);
 
+            public void Uncovered(Vector3 position) => _owner._feel.Uncovered(position);
+
             public void RoundStarted(int round, int blasts)
             {
                 _owner._feel.RoundStarted(round, blasts);

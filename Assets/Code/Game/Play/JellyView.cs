@@ -231,7 +231,8 @@ namespace MergingBlocks.Game.Play
             Layout();
         }
 
-        // One layer of ice breaks: the ice jolts and thins, or shatters away when it was the last.
+        // One layer of ice breaks: the ice jolts and thins, or is gone at once when it was the last. The
+        // pieces that fly off are the feedback layer's.
         public Tween Crack(int layersLeft)
         {
             _iceLayers = layersLeft;
@@ -247,13 +248,8 @@ namespace MergingBlocks.Game.Play
             }
 
             return DOTween.Sequence()
-                .Append(ice.DOScale(1.15f, seconds * 0.5f).SetEase(Ease.OutQuad))
-                .Join(DOTween.ToAlpha(() => _ice.color, value => _ice.color = value, 0f, seconds).SetEase(Ease.InQuad))
-                .AppendCallback(() =>
-                {
-                    ice.localScale = Vector3.one;
-                    _ice.gameObject.SetActive(false);
-                })
+                .AppendCallback(() => _ice.gameObject.SetActive(false))
+                .AppendInterval(seconds)
                 .SetTarget(this);
         }
 
@@ -264,7 +260,8 @@ namespace MergingBlocks.Game.Play
             Layout();
         }
 
-        // The cover (or grey and question mark) fades into the real colors. It leaves the jelly's scale
+        // The cover comes off at once (the feedback layer throws it clear); without cover art, the grey
+        // and question mark fade into the real colors. It leaves the jelly's scale
         // alone: a reveal plays during the landing squash, and a punch of its own would settle back on
         // the scale it started from - the drop's tall stretch - leaving the jelly stuck tall and thin.
         public Tween Reveal()
@@ -281,6 +278,19 @@ namespace MergingBlocks.Game.Play
             // has now, as it lands, and leaves their shapes to the other tweens.
             JellyColor[] landed = (JellyColor[])_pieceColors.Clone();
             float seconds = _skin.RevealSeconds;
+            if (_cover != null)
+            {
+                return DOTween.Sequence()
+                    .AppendCallback(() =>
+                    {
+                        _hiddenAmount = 0f;
+                        TintPieces(landed);
+                        LayoutMark(InnerSize);
+                    })
+                    .AppendInterval(seconds)
+                    .SetTarget(this);
+            }
+
             return DOTween.Sequence()
                 .Append(DOTween.To(() => _hiddenAmount, value =>
                 {

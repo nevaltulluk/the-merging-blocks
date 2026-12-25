@@ -12,6 +12,9 @@ namespace MergingBlocks.Game.Play
         // The dropped jelly hit its cell.
         void Landed(Vector3 position);
 
+        // The dropped jelly was hidden, and its cover comes off to show the colors.
+        void Uncovered(Vector3 position);
+
         // Round `round` of the chain starts (0 is the first); `blasts` pieces pop in it.
         void RoundStarted(int round, int blasts);
 

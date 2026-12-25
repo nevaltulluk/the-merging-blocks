@@ -19,6 +19,10 @@ namespace MergingBlocks.Game.Feel
         private const int ParticleOrder = 250;
         private const int ComboOrder = 300;
 
+        // Where a sheet of ice breaks, as fractions of its width and height: uneven, straight cuts.
+        private static readonly float[] IceCutsX = { 0f, 0.3f, 0.64f, 1f };
+        private static readonly float[] IceCutsY = { 0f, 0.38f, 0.7f, 1f };
+
         private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
 
         private readonly GameFeel _feel;
@@ -26,6 +30,7 @@ namespace MergingBlocks.Game.Feel
         private readonly Camera _camera;
         private readonly Stack<SpriteRenderer> _particles = new Stack<SpriteRenderer>();
 
+        private Sprite[] _shards;
         private Transform _root;
         private AudioSource[] _voices;
         private int _nextVoice;
@@ -125,11 +130,29 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
-        // Ice shards fly like a pop; the last layer breaking sounds like one, a bit higher.
+        // The landing knocks the cover off: it is thrown up in one piece, turning over, and drops away.
+        public void Uncovered(Vector3 position)
+        {
+            Sprite cover = _board.Skin.HiddenOverlay;
+            if (cover == null)
+            {
+                return;
+            }
+
+            float cell = _board.Layout.CellSize;
+            float side = Random.value < 0.5f ? -1f : 1f;
+            float scale = cell * (1f - 2f * _board.Skin.JellyPadding) / cover.bounds.size.x;
+            Fling(cover, Color.white, position, scale, new Vector3(side * 0.35f, 1f, 0f) * _feel.CoverSpeed * cell,
+                -side * 260f, _feel.CoverSeconds);
+            Play(_feel.Pop, 1.6f, 0.5f);
+        }
+
+        // The last layer breaks the whole sheet apart; one before it only loses its corners. The last
+        // sounds like a pop, a bit higher.
         public void Cracked(Vector3 position, Color color, bool thawed)
         {
             color.a = 1f;
-            Burst(position, color);
+            Shatter(position, color, thawed);
             if (thawed && _popsThisRound++ < PopsPerRound)
             {
                 Play(_feel.Pop, 1.4f);
@@ -149,6 +172,13 @@ namespace MergingBlocks.Game.Feel
         {
             _thump?.Kill();
             _comboTween?.Kill();
+            if (_shards != null)
+            {
+                foreach (Sprite shard in _shards)
+                {
+                    Object.Destroy(shard);
+                }
+            }
         }
 
         private void Play(AudioClip clip, float pitch, float volume = 1f)
@@ -180,7 +210,7 @@ namespace MergingBlocks.Game.Feel
             float gravity = _feel.BurstGravity * cell;
             for (int i = 0; i < _feel.BurstCount; i++)
             {
-                SpriteRenderer dot = TakeParticle();
+                SpriteRenderer dot = TakeParticle(_feel.Particle);
                 dot.color = color;
                 dot.transform.position = position;
                 dot.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 90f));
@@ -205,6 +235,78 @@ namespace MergingBlocks.Game.Feel
                     .OnComplete(() => ReturnParticle(dot))
                     .SetLink(dot.gameObject);
             }
+        }
+
+        private void Shatter(Vector3 position, Color color, bool whole)
+        {
+            JellySkin skin = _board.Skin;
+            _shards ??= Cut(skin.IceOverlay);
+            float cell = _board.Layout.CellSize;
+            float width = cell * (1f - 2f * skin.JellyPadding + 2f * skin.IceOverhang);
+            float scale = width / skin.IceOverlay.bounds.size.x;
+            int columns = IceCutsX.Length - 1;
+            int rows = IceCutsY.Length - 1;
+            for (int i = 0; i < _shards.Length; i++)
+            {
+                int x = i % columns;
+                int y = i / columns;
+                bool corner = (x == 0 || x == columns - 1) && (y == 0 || y == rows - 1);
+                if (!whole && !corner)
+                {
+                    continue;
+                }
+
+                // Each piece starts exactly where it was in the sheet and leaves the middle.
+                Vector3 offset = new Vector3((IceCutsX[x] + IceCutsX[x + 1]) * 0.5f - 0.5f,
+                    (IceCutsY[y] + IceCutsY[y + 1]) * 0.5f - 0.5f, 0f);
+                Vector3 velocity = (offset * 2.2f + Vector3.up * 0.55f) * Random.Range(0.8f, 1.25f);
+                Fling(_shards[i], color, position + offset * width, whole ? scale : scale * 0.6f,
+                    velocity * _feel.ShardSpeed * cell, Random.Range(-240f, 240f), _feel.ShardSeconds);
+            }
+        }
+
+        private static Sprite[] Cut(Sprite sheet)
+        {
+            Rect rect = sheet.textureRect;
+            int columns = IceCutsX.Length - 1;
+            Sprite[] pieces = new Sprite[columns * (IceCutsY.Length - 1)];
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                int x = i % columns;
+                int y = i / columns;
+                Rect piece = Rect.MinMaxRect(rect.x + rect.width * IceCutsX[x], rect.y + rect.height * IceCutsY[y],
+                    rect.x + rect.width * IceCutsX[x + 1], rect.y + rect.height * IceCutsY[y + 1]);
+                pieces[i] = Sprite.Create(sheet.texture, piece, new Vector2(0.5f, 0.5f), sheet.pixelsPerUnit, 0,
+                    SpriteMeshType.FullRect);
+            }
+
+            return pieces;
+        }
+
+        // Throws one piece from where it is: it turns, falls, and shrinks away over its last part.
+        private void Fling(Sprite sprite, Color color, Vector3 from, float scale, Vector3 velocity, float spin,
+            float seconds)
+        {
+            EnsureRoot();
+            SpriteRenderer piece = TakeParticle(sprite);
+            piece.color = color;
+            Transform transform = piece.transform;
+            float gravity = _feel.PieceGravity * _board.Layout.CellSize;
+
+            void Place(float t)
+            {
+                float time = t * seconds;
+                transform.position = from + velocity * time + Vector3.down * (0.5f * gravity * time * time);
+                transform.rotation = Quaternion.Euler(0f, 0f, spin * time);
+                transform.localScale = Vector3.one * (scale * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, t))));
+            }
+
+            // The tween first runs next frame; until then a reused piece would show where it last was.
+            Place(0f);
+            DOVirtual.Float(0f, 1f, seconds, Place)
+                .SetEase(Ease.Linear)
+                .OnComplete(() => ReturnParticle(piece))
+                .SetLink(piece.gameObject);
         }
 
         private void ShowCount(int chain, Vector3 position, Color color, bool finish)
@@ -350,7 +452,7 @@ namespace MergingBlocks.Game.Feel
             return text;
         }
 
-        private SpriteRenderer TakeParticle()
+        private SpriteRenderer TakeParticle(Sprite sprite)
         {
             SpriteRenderer dot;
             if (_particles.Count > 0)
@@ -361,10 +463,10 @@ namespace MergingBlocks.Game.Feel
             {
                 dot = new GameObject("Particle").AddComponent<SpriteRenderer>();
                 dot.transform.SetParent(_root, false);
-                dot.sprite = _feel.Particle;
                 dot.sortingOrder = ParticleOrder;
             }
 
+            dot.sprite = sprite;
             dot.gameObject.SetActive(true);
             return dot;
         }
