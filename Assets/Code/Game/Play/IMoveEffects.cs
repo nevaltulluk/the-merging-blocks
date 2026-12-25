@@ -6,6 +6,9 @@ namespace MergingBlocks.Game.Play
     // moment each thing happens on screen. The board view only knows when; the effects decide how.
     public interface IMoveEffects
     {
+        // A move is about to play, with this many rounds in its chain.
+        void MoveStarted(int rounds);
+
         // The dropped jelly hit its cell.
         void Landed(Vector3 position);
 

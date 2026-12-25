@@ -47,6 +47,9 @@ MonoBehaviour:
   _heldShadowDrop: 0.13
   _tiltPerSpeed: 0.9
   _maxTilt: 10
+  _settleFromChain: 4
+  _settleSquash: 0.09
+  _settleDelayPerCell: 0.022
   _dropSeconds: 0.14
   _returnSeconds: 0.2
   _joinShader: {fileID: 4800000, guid: d9cedae333d54a6a9c90fd62df25c910, type: 3}

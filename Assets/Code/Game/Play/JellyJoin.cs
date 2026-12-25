@@ -110,9 +110,9 @@ namespace MergingBlocks.Game.Play
 
         private Vector3 ShowPair(SpriteRenderer a, SpriteRenderer b, float cell, out bool vertical)
         {
-            Vector3 delta = a.transform.parent.position - b.transform.parent.position;
+            Vector3 delta = CellCenter(a) - CellCenter(b);
             vertical = Mathf.Abs(delta.y) > Mathf.Abs(delta.x);
-            Vector3 seam = (a.transform.parent.position + b.transform.parent.position) * 0.5f;
+            Vector3 seam = (CellCenter(a) + CellCenter(b)) * 0.5f;
             Vector3 lo = Vector3.Max(a.bounds.min, b.bounds.min);
             Vector3 hi = Vector3.Min(a.bounds.max, b.bounds.max);
             Vector3 contact = (lo + hi) * 0.5f;
@@ -151,7 +151,7 @@ namespace MergingBlocks.Game.Play
             {
                 if (i == _tiles.Count) _tiles.Add(Create("Jelly tile", _groupRoot, _surface));
                 var tile = _tiles[i];
-                Vector3 center = pieces[i].transform.parent.position;
+                Vector3 center = CellCenter(pieces[i]);
                 tile.transform.position = center;
                 tile.transform.localScale = Vector3.one * cell;
                 tile.color = pieces[i].color;
@@ -160,7 +160,7 @@ namespace MergingBlocks.Game.Play
                 int count = 0;
                 foreach (var other in pieces)
                 {
-                    Vector3 delta = other.transform.parent.position - center;
+                    Vector3 delta = CellCenter(other) - center;
                     if (Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y)) < 1.5f * cell)
                         _neighbours[count++] = RectFor(other, center, cell);
                 }
@@ -171,6 +171,9 @@ namespace MergingBlocks.Game.Play
             }
             return contact;
         }
+
+        // A piece hangs from its jelly's body, which shifts as it squashes; the jelly itself stays put.
+        private static Vector3 CellCenter(SpriteRenderer piece) => piece.transform.parent.parent.position;
 
         private static Vector4 RectFor(SpriteRenderer piece, Vector3 origin, float cell)
         {

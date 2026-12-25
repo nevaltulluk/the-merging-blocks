@@ -208,6 +208,7 @@ namespace MergingBlocks.Game.Play
             Sequence sequence = DOTween.Sequence().SetLink(gameObject);
             sequence.OnKill(HideJoins);
             HideLanding();
+            effects?.MoveStarted(record.RoundCount);
 
             Vector3 landing = Layout.CellCenter(record.Placed);
             dropped.SetSortingOrder(JellyOrder);
@@ -231,12 +232,14 @@ namespace MergingBlocks.Game.Play
             // The chain starts while the landing wobble settles, so it does not feel like a wait. A
             // hidden jelly shows its colors as it lands, and the chain waits for that.
             float squashStart = sequence.Duration(false);
-            sequence.Append(dropped.Squash(_skin.LandSquash * weight, _skin.SquashSeconds));
             // The jelly it lands on gives a little under it.
             Cell under = record.Placed.Step(Direction.Down);
-            if (under.Y >= 0 && ViewAt(under) != null)
+            float squash = _skin.LandSquash * weight;
+            float give = under.Y >= 0 && ViewAt(under) != null ? squash * 0.5f : 0f;
+            sequence.Append(dropped.Squash(squash, _skin.SquashSeconds, give));
+            if (give > 0f)
             {
-                sequence.Insert(squashStart, ViewAt(under).Squash(_skin.LandSquash * weight * 0.5f, _skin.SquashSeconds));
+                sequence.Insert(squashStart, ViewAt(under).Squash(give, _skin.SquashSeconds));
             }
 
             float chainStart = squashStart + _skin.SquashSeconds * 0.45f;
@@ -248,14 +251,16 @@ namespace MergingBlocks.Game.Play
 
             for (int r = 0; r < record.RoundCount; r++)
             {
-                chainStart = PlayRound(sequence, record.GetRound(r), r, chainStart, effects);
+                bool finish = r == record.RoundCount - 1 && record.RoundCount >= _skin.SettleFromChain;
+                chainStart = PlayRound(sequence, record.GetRound(r), r, chainStart, effects, finish);
             }
 
             return sequence;
         }
 
         // Builds one round from `start`, and returns when it ends.
-        private float PlayRound(Sequence sequence, ResolveRound round, int index, float start, IMoveEffects effects)
+        private float PlayRound(Sequence sequence, ResolveRound round, int index, float start, IMoveEffects effects,
+            bool finish)
         {
             int blasts = round.Blasts.Count;
             bool fuse = _skin.JoinShader != null && _skin.JoinShader.isSupported;
@@ -325,7 +330,60 @@ namespace MergingBlocks.Game.Play
                 sequence.InsertCallback(firstLanding, effects.Fell);
             }
 
+            if (finish)
+            {
+                PlaySettle(sequence, round, popAt);
+            }
+
             return end;
+        }
+
+        // The last pop of a long chain goes through the whole board: every stack gives under it, the
+        // nearest first. A stack closes up as one piece, each jelly sinking with those below it. Stacks
+        // with a jelly falling in this round are left alone; that one squashes as it lands.
+        private void PlaySettle(Sequence sequence, ResolveRound round, float at)
+        {
+            float center = 0f;
+            foreach (PieceBlast blast in round.Blasts)
+            {
+                center += (float)blast.Cell.X / round.Blasts.Count;
+            }
+
+            for (int x = 0; x < Layout.Columns; x++)
+            {
+                int height = 0;
+                while (height < Layout.Rows && ViewAt(new Cell(x, height)) != null)
+                {
+                    height++;
+                }
+
+                if (height == 0 || FallsInColumn(round, x))
+                {
+                    continue;
+                }
+
+                // Shared out, so a tall stack drops a little further than a low one but not many times.
+                float distance = Mathf.Abs(x - center);
+                float each = _skin.SettleSquash / Mathf.Sqrt(height) / (1f + distance * 0.12f);
+                for (int y = 0; y < height; y++)
+                {
+                    sequence.Insert(at + distance * _skin.SettleDelayPerCell,
+                        ViewAt(new Cell(x, y)).Squash(each, _skin.SquashSeconds, each * y));
+                }
+            }
+        }
+
+        private static bool FallsInColumn(ResolveRound round, int column)
+        {
+            foreach (JellyFall fall in round.Falls)
+            {
+                if (fall.To.X == column)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Group only the pieces already selected by the resolver. Equal colours separated by

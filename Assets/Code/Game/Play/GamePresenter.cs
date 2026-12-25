@@ -190,6 +190,8 @@ namespace MergingBlocks.Game.Play
 
             public GoalProgress(GamePresenter owner) => _owner = owner;
 
+            public void MoveStarted(int rounds) => _owner._feel.MoveStarted(rounds);
+
             public void Landed(Vector3 position) => _owner._feel.Landed(position);
 
             public void RoundStarted(int round, int blasts)

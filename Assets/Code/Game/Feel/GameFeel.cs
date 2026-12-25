@@ -48,16 +48,25 @@ namespace MergingBlocks.Game.Feel
         [SerializeField, Range(0.2f, 4f)] private float _chainCountMaxSize = 1.4f;
         [SerializeField] private float _chainCountSeconds = 0.75f;
 
-        [Header("Camera shake")]
-        [Tooltip("Chains this long or longer shake the camera, a little harder with each further link.")]
+        [Header("Camera thump (the board is knocked down once and springs back)")]
+        [Tooltip("Chains this long or longer thump the board, a little harder with each further link.")]
         [SerializeField, Min(1)] private int _shakeFromChain = 3;
         [SerializeField] private float _shakeStrength = 0.1f;
-        [Tooltip("Extra strength per link past the first shake, as a share of Shake Strength.")]
+        [Tooltip("Extra strength per link past the first thump, as a share of Shake Strength.")]
         [SerializeField, Range(0f, 1f)] private float _shakeGrowth = 0.4f;
         [SerializeField] private float _shakeMaxStrength = 0.16f;
-        [Tooltip("Each further shake in the same move is scaled by this, so long chains settle down instead of rattling.")]
+        [Tooltip("Each further thump in the same move is scaled by this, so the last one stands out.")]
         [SerializeField, Range(0f, 1f)] private float _shakeRepeatFalloff = 0.6f;
         [SerializeField] private float _shakeSeconds = 0.25f;
+
+        [Header("End of a long chain")]
+        [Tooltip("The last link of a chain this long or longer hits hardest: a bigger count, burst and thump.")]
+        [SerializeField, Min(2)] private int _finishFromChain = 4;
+        [Tooltip("How far the last thump knocks the board, in world units.")]
+        [SerializeField] private float _finishStrength = 0.26f;
+        [SerializeField, Range(1f, 2f)] private float _finishCountScale = 1.3f;
+        [Tooltip("How much longer the last count stays than the others.")]
+        [SerializeField, Range(1f, 3f)] private float _finishCountHold = 1.5f;
 
         [Header("Haptics (phones only)")]
         [SerializeField] private bool _haptics = true;
@@ -107,6 +116,11 @@ namespace MergingBlocks.Game.Feel
         public float ShakeMaxStrength => _shakeMaxStrength;
         public float ShakeRepeatFalloff => _shakeRepeatFalloff;
         public float ShakeSeconds => _shakeSeconds;
+
+        public int FinishFromChain => _finishFromChain;
+        public float FinishStrength => _finishStrength;
+        public float FinishCountScale => _finishCountScale;
+        public float FinishCountHold => _finishCountHold;
 
         public bool Haptics => _haptics;
         public int HapticsFromChain => _hapticsFromChain;

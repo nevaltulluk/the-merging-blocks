@@ -38,7 +38,11 @@ MonoBehaviour:
   _shakeStrength: 0.1
   _shakeGrowth: 0.4
   _shakeMaxStrength: 0.16
-  _shakeRepeatFalloff: 0.6
-  _shakeSeconds: 0.25
+  _shakeRepeatFalloff: 0.97
+  _shakeSeconds: 0.3
+  _finishFromChain: 4
+  _finishStrength: 0.26
+  _finishCountScale: 1.3
+  _finishCountHold: 1.5
   _haptics: 1
   _hapticsFromChain: 3

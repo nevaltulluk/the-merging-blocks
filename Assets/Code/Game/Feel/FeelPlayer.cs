@@ -10,7 +10,7 @@ using Random = UnityEngine.Random;
 namespace MergingBlocks.Game.Feel
 {
     // Plays the feedback for what happens on the board: sounds, a burst of chips, a chain
-    // count stamped on the spot that popped, a camera shake on big chains, and a buzz on phones. Its
+    // count stamped on the spot that popped, a thump of the camera on big chains, and a buzz on phones. Its
     // objects are made on first use, under the board, so they go with the scene.
     public sealed class FeelPlayer : IMoveEffects, IDisposable
     {
@@ -30,7 +30,8 @@ namespace MergingBlocks.Game.Feel
         private AudioSource[] _voices;
         private int _nextVoice;
         private int _popsThisRound;
-        private int _shakesThisMove;
+        private int _thumpsThisMove;
+        private int _roundsThisMove;
         private int _countedRound;
 
         private Transform _count;
@@ -38,7 +39,7 @@ namespace MergingBlocks.Game.Feel
         private TextMeshPro _combo;
         private TextMeshPro _comboBack;
         private Sequence _comboTween;
-        private Tween _shake;
+        private Tween _thump;
         private Vector3 _cameraHome;
 
         public FeelPlayer(GameFeel feel, BoardView board, Camera camera)
@@ -55,6 +56,15 @@ namespace MergingBlocks.Game.Feel
 
         public void PutBack() => Play(_feel.PutBack, 1f);
 
+        public void MoveStarted(int rounds)
+        {
+            _roundsThisMove = rounds;
+            _thumpsThisMove = 0;
+        }
+
+        // The last link of a long chain: everything about it is bigger, so the chain ends on a hit.
+        private bool IsFinish(int round) => round + 1 == _roundsThisMove && _roundsThisMove >= _feel.FinishFromChain;
+
         public void Landed(Vector3 position) => Play(_feel.Land, 1f);
 
         public void Fell() => Play(_feel.Land, 0.9f, 0.6f);
@@ -62,20 +72,25 @@ namespace MergingBlocks.Game.Feel
         public void RoundStarted(int round, int blasts)
         {
             _popsThisRound = 0;
-            if (round == 0)
-            {
-                _shakesThisMove = 0;
-            }
-
             int chain = round + 1;
             if (chain >= 2)
             {
                 Play(_feel.Combo, _feel.ChainPitch(round));
             }
 
-            if (chain >= _feel.ShakeFromChain)
+            if (IsFinish(round))
             {
-                Shake(chain);
+                Thump(_feel.FinishStrength);
+                // A fifth over the last note, on a low hit, so the tune ends on a chord.
+                Play(_feel.Combo, _feel.ChainPitch(round) * 1.5f, 0.6f);
+                Play(_feel.Land, 0.6f);
+            }
+            else if (chain >= _feel.ShakeFromChain)
+            {
+                // Grows gently with the chain up to a low cap, and each one after the first is held
+                // back a little, so the finish is the one that stands out.
+                float grown = _feel.ShakeStrength * (1f + _feel.ShakeGrowth * (chain - _feel.ShakeFromChain));
+                Thump(Mathf.Min(_feel.ShakeMaxStrength, grown) * Mathf.Pow(_feel.ShakeRepeatFalloff, _thumpsThisMove++));
             }
 
             if (_feel.Haptics && chain >= _feel.HapticsFromChain)
@@ -95,7 +110,11 @@ namespace MergingBlocks.Game.Feel
                 _countedRound = round;
                 if (round > 0)
                 {
-                    ShowCount(round + 1, position, color);
+                    ShowCount(round + 1, position, color, IsFinish(round));
+                    if (IsFinish(round))
+                    {
+                        Burst(position, color, 1.7f);
+                    }
                 }
             }
 
@@ -128,7 +147,7 @@ namespace MergingBlocks.Game.Feel
 
         public void Dispose()
         {
-            _shake?.Kill();
+            _thump?.Kill();
             _comboTween?.Kill();
         }
 
@@ -146,7 +165,7 @@ namespace MergingBlocks.Game.Feel
             voice.PlayOneShot(clip, _feel.Volume * volume);
         }
 
-        private void Burst(Vector3 position, Color color)
+        private void Burst(Vector3 position, Color color, float power = 1f)
         {
             if (_feel.Particle == null || _feel.BurstCount == 0)
             {
@@ -171,7 +190,7 @@ namespace MergingBlocks.Game.Feel
                 // (so it would stop after BurstRadius cells), while gravity pulls it down.
                 float angle = (i + Random.Range(-0.35f, 0.35f)) * Mathf.PI * 2f / _feel.BurstCount;
                 Vector3 direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle) + 0.35f, 0f).normalized;
-                Vector3 velocity = direction * _feel.BurstRadius * cell * drag * Random.Range(0.55f, 1f);
+                Vector3 velocity = direction * _feel.BurstRadius * power * cell * drag * Random.Range(0.55f, 1f);
                 Transform transform = dot.transform;
 
                 DOTween.Sequence()
@@ -188,7 +207,7 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
-        private void ShowCount(int chain, Vector3 position, Color color)
+        private void ShowCount(int chain, Vector3 position, Color color, bool finish)
         {
             EnsureRoot();
             if (_count == null)
@@ -197,7 +216,7 @@ namespace MergingBlocks.Game.Feel
             }
 
             Rect bounds = _board.Layout.Bounds;
-            float size = _feel.ChainCountSize(chain) * _board.Layout.CellSize;
+            float size = _feel.ChainCountSize(chain) * _board.Layout.CellSize * (finish ? _feel.FinishCountScale : 1f);
             // Keep the whole block on the board when the pop is in an edge column or row.
             float margin = size * 0.6f;
             position.x = Mathf.Clamp(position.x, bounds.xMin + margin, bounds.xMax - margin);
@@ -217,35 +236,36 @@ namespace MergingBlocks.Game.Feel
 
             // Stamped down onto the board, held long enough to read, then gone. It never drifts.
             float seconds = _feel.ChainCountSeconds;
+            float hold = seconds * (finish ? _feel.FinishCountHold - 0.6f : 0.4f);
             _comboTween = DOTween.Sequence()
                 .Append(count.DOScale(size, seconds * 0.12f).SetEase(Ease.InQuad))
                 .Append(count.DOPunchScale(new Vector3(0.14f, -0.14f, 0f) * size, seconds * 0.28f, 6, 0.5f))
-                .AppendInterval(seconds * 0.4f)
+                .AppendInterval(hold)
                 .Append(count.DOScale(0f, seconds * 0.2f).SetEase(Ease.InBack))
                 .OnComplete(() => count.gameObject.SetActive(false))
                 .SetLink(count.gameObject);
         }
 
-        private void Shake(int chain)
+        // The camera jumps up, which knocks the board down, and it springs back past its place once.
+        private void Thump(float strength)
         {
             Transform camera = _camera.transform;
-            if (_shake == null || !_shake.IsActive())
+            if (_thump == null || !_thump.IsActive())
             {
                 _cameraHome = camera.position;
             }
 
-            _shake?.Kill();
-            camera.position = _cameraHome;
-            // Grows gently with the chain up to a low cap, and each further shake in the same move is
-            // weaker than the last, so a 5- or 6-link chain eases off instead of rattling the board.
-            float grown = _feel.ShakeStrength * (1f + _feel.ShakeGrowth * (chain - _feel.ShakeFromChain));
-            float strength = Mathf.Min(_feel.ShakeMaxStrength, grown)
-                             * Mathf.Pow(_feel.ShakeRepeatFalloff, _shakesThisMove++);
+            _thump?.Kill();
             Vector3 home = _cameraHome;
-            _shake = camera.DOShakePosition(_feel.ShakeSeconds, new Vector3(strength, strength, 0f), 18, 90f, false, true)
+            camera.position = home;
+            float seconds = _feel.ShakeSeconds;
+            _thump = DOTween.Sequence()
+                .Append(camera.DOMoveY(home.y + strength, seconds * 0.16f).SetEase(Ease.OutQuad))
+                .Append(camera.DOMoveY(home.y - strength * 0.22f, seconds * 0.44f).SetEase(Ease.InOutQuad))
+                .Append(camera.DOMoveY(home.y, seconds * 0.4f).SetEase(Ease.InOutQuad))
                 .OnKill(() =>
                 {
-                    // A scene change can destroy the camera before the shake is cancelled.
+                    // A scene change can destroy the camera before the thump is over.
                     if (camera != null) camera.position = home;
                 })
                 .SetLink(camera.gameObject);

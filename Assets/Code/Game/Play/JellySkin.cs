@@ -121,6 +121,16 @@ namespace MergingBlocks.Game.Play
         public float TiltPerSpeed => _tiltPerSpeed;
         public float MaxTilt => _maxTilt;
 
+        [Header("End of a long chain")]
+        [Tooltip("Chains this long or longer end with the whole board giving under the last pop.")]
+        [SerializeField, Min(2)] private int _settleFromChain = 4;
+        [SerializeField, Range(0f, 0.3f)] private float _settleSquash = 0.09f;
+        [Tooltip("How much later it reaches each column further from the pop, in seconds.")]
+        [SerializeField, Range(0f, 0.1f)] private float _settleDelayPerCell = 0.022f;
+        public int SettleFromChain => _settleFromChain;
+        public float SettleSquash => _settleSquash;
+        public float SettleDelayPerCell => _settleDelayPerCell;
+
         [Header("Timing (seconds)")]
         [Tooltip("A fall of three cells. Longer falls take longer and land harder, shorter ones less.")]
         [SerializeField] private float _dropSeconds = 0.14f;

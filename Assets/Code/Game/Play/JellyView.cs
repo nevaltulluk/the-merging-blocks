@@ -38,6 +38,8 @@ namespace MergingBlocks.Game.Play
         private SpriteRenderer _cover;
         private TextMeshPro _mark;
         private JellySkin _skin;
+        // Holds everything drawn, so it can squash without moving or resizing the jelly itself.
+        private Transform _body;
         private float _size;
         private float _alpha = 1f;
         private Tween _resize;
@@ -56,15 +58,19 @@ namespace MergingBlocks.Game.Play
         public void Init(JellySkin skin)
         {
             _skin = skin;
+            _body = new GameObject("Body").transform;
+            _body.SetParent(transform, false);
+            _base.transform.SetParent(_body, false);
             _base.sprite = skin.JellyBody;
             _base.drawMode = SpriteDrawMode.Sliced;
 
-            _shadow = CreateRenderer("Shadow", transform, skin.Shadow);
+            _shadow = CreateRenderer("Shadow", _body, skin.Shadow);
             _shadow.gameObject.SetActive(skin.Shadow != null);
 
             _shines = new SpriteRenderer[_pieces.Length];
             for (int i = 0; i < _pieces.Length; i++)
             {
+                _pieces[i].transform.SetParent(_body, false);
                 _pieces[i].sprite = skin.JellyBody;
                 _pieces[i].drawMode = SpriteDrawMode.Sliced;
                 if (skin.JellyMaterial != null)
@@ -75,7 +81,7 @@ namespace MergingBlocks.Game.Play
                 _shines[i].gameObject.SetActive(skin.JellyShine != null && skin.JellyMaterial == null);
             }
 
-            _ice = CreateRenderer("Ice", transform, skin.IceOverlay);
+            _ice = CreateRenderer("Ice", _body, skin.IceOverlay);
             _ice.gameObject.SetActive(false);
 
             // With cover art a hidden jelly wears it; without, it falls back to grey pieces and a mark.
@@ -83,7 +89,7 @@ namespace MergingBlocks.Game.Play
             {
                 // Drawn whole and scaled to fit, not 9-sliced: the cover is one picture (question marks
                 // and all) with no slice borders, so it must keep its proportions at every jelly size.
-                _cover = CreateRenderer("Hidden Cover", transform, skin.HiddenOverlay);
+                _cover = CreateRenderer("Hidden Cover", _body, skin.HiddenOverlay);
                 _cover.drawMode = SpriteDrawMode.Simple;
                 _cover.gameObject.SetActive(false);
             }
@@ -98,7 +104,7 @@ namespace MergingBlocks.Game.Play
             }
 
             GameObject child = new GameObject("Hidden Mark");
-            child.transform.SetParent(transform, false);
+            child.transform.SetParent(_body, false);
             _mark = child.AddComponent<TextMeshPro>();
             if (_skin.HiddenMarkFont != null)
             {
@@ -128,6 +134,7 @@ namespace MergingBlocks.Game.Play
             DOTween.Kill(this);
             transform.DOKill();
             transform.localScale = Vector3.one;
+            SetShape(Vector3.one);
             transform.localRotation = Quaternion.identity;
             _lift = 0f;
             _base.transform.localScale = Vector3.one;
@@ -376,18 +383,30 @@ namespace MergingBlocks.Game.Play
         }
 
         // Flattens and widens, then wobbles back: a landing. A negative amount makes it tall and thin.
+        // The bottom edge stays where it is, so the weight goes down into what it stands on.
+        // `below` is how much the jellies under it flatten at the same time, together: it sinks with them,
+        // so a stack closes up as one piece instead of opening gaps.
         // Not linked to the object, so it can be nested in a move's sequence.
-        public Tween Squash(float amount, float seconds)
+        public Tween Squash(float amount, float seconds, float below = 0f)
         {
+            float sink = below > 0f && amount > 0f ? below / amount : 0f;
             return DOTween.Sequence()
-                .Append(transform.DOScale(new Vector3(1f + amount, 1f - amount, 1f), seconds * 0.25f).SetEase(Ease.OutQuad))
-                .Append(transform.DOScale(Vector3.one, seconds * 0.75f).SetEase(Ease.OutElastic, 1.1f, 0.35f));
+                .Append(ShapeTo(new Vector3(1f + amount, 1f - amount, 1f), seconds * 0.25f, sink).SetEase(Ease.OutQuad))
+                .Append(ShapeTo(Vector3.one, seconds * 0.75f, sink).SetEase(Ease.OutElastic, 1.1f, 0.35f));
         }
 
         // Grows tall and thin over the whole time: falling fast.
-        public Tween Stretch(float amount, float seconds)
+        public Tween Stretch(float amount, float seconds) =>
+            ShapeTo(new Vector3(1f - amount, 1f + amount, 1f), seconds).SetEase(Ease.InQuad);
+
+        private Tween ShapeTo(Vector3 shape, float seconds, float sink = 0f) =>
+            DOTween.To(() => _body.localScale, value => SetShape(value, sink), shape, seconds);
+
+        private void SetShape(Vector3 shape, float sink = 0f)
         {
-            return transform.DOScale(new Vector3(1f - amount, 1f + amount, 1f), seconds).SetEase(Ease.InQuad);
+            _body.localScale = shape;
+            float grown = shape.y - 1f;
+            _body.localPosition = new Vector3(0f, (grown * 0.5f + Mathf.Min(0f, grown) * sink) * InnerSize, 0f);
         }
 
         // Where the piece of this color is now, for effects; false when the jelly has no such piece.
