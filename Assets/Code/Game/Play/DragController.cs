@@ -100,6 +100,7 @@ namespace MergingBlocks.Game.Play
                 .SetTarget(_view.transform)
                 .SetLink(_view.gameObject);
             _feel.PickedUp();
+            _board.Watch(_view);
             _grabOffset = (Vector2)_view.transform.position - world;
             _heldSeconds = 0f;
             _lastX = world.x;
@@ -175,6 +176,7 @@ namespace MergingBlocks.Game.Play
             else
             {
                 _board.HideLanding();
+                _board.StopWatching();
                 _tray.Return(_slot, _view);
                 _feel.PutBack();
             }

@@ -9,6 +9,7 @@ Shader "Jelly Jumble/Glossy Jelly"
         _BevelWidth ("Light Edge Width (fraction of a cell)", Range(0.005, 0.1)) = 0.022
         _LipHeight ("Lower Lip (fraction of a cell)", Range(0, 0.2)) = 0.075
         _CornerRadius ("Corner Radius (fraction of a cell)", Range(0.01, 0.3)) = 0.05
+        [HideInInspector] _Kitten ("Gaze XY, openness, inverse cell size", Vector) = (0,0,0,0)
         [HideInInspector] _PieceSize ("Piece Size", Vector) = (0,0,0,0)
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
@@ -46,6 +47,7 @@ Shader "Jelly Jumble/Glossy Jelly"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float4 _PieceSize;
+                float4 _Kitten;
                 half _Gloss;
                 half _SoftReflection;
                 half _Depth;
@@ -83,6 +85,8 @@ Shader "Jelly Jumble/Glossy Jelly"
                 float2 q = abs(p) - halfSize + radius;
                 return radius - length(max(q, 0)) - min(max(q.x, q.y), 0);
             }
+
+            #include "KittenFace.hlsl"
 
             half4 JellyFragment(Varyings input) : SV_Target
             {
@@ -129,6 +133,8 @@ Shader "Jelly Jumble/Glossy Jelly"
                 half facing = 1.0 - max(saturate(offset.x), saturate(-offset.y));
                 white += (1.0 - smoothstep(0.012, 0.021, length(glint))) * _Gloss * facing;
                 top = lerp(top, half3(1, 1, 1), saturate(white));
+                if (_Kitten.w > 0)
+                    top = KittenFace(top, uv, _PieceSize.xy * _Kitten.w, _Kitten.xyz);
                 return half4(lerp(side, top, onFace), alpha);
             }
             ENDHLSL

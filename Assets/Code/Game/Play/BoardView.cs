@@ -36,6 +36,62 @@ namespace MergingBlocks.Game.Play
         private readonly List<int> _group = new List<int>();
         private bool[] _visited = System.Array.Empty<bool>();
 
+        // Pick the audience just once, before PlayMove rearranges _views for the entire chain.
+        private readonly (JellyView view, SpriteRenderer piece, float rank)[] _watchers =
+            new (JellyView, SpriteRenderer, float)[4];
+        private int _watcherCount;
+        private Transform _watched;
+        private float _openness;
+
+        internal void Watch(JellyView target)
+        {
+            StopWatching();
+            _watched = target.transform;
+            int limit = Layout.Columns > 4 ? _watchers.Length : 3;
+            foreach (JellyView view in _views)
+            {
+                if (view == null) continue;
+                SpriteRenderer piece = view.Watcher();
+                if (piece == null) continue;
+
+                // Favour big faces near the top of the stack.
+                float rank = view.transform.position.y + piece.size.x * 2f + piece.size.y;
+                int at = 0;
+                while (at < _watcherCount && _watchers[at].rank >= rank) at++;
+                if (at == limit) continue;
+                _watcherCount = Mathf.Min(_watcherCount + 1, limit);
+                for (int i = _watcherCount - 1; i > at; i--) _watchers[i] = _watchers[i - 1];
+                _watchers[at] = (view, piece, rank);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_watcherCount == 0) return;
+            _openness = Mathf.MoveTowards(_openness, 1f, Time.deltaTime * 12f);
+            for (int i = 0; i < _watcherCount; i++)
+            {
+                var watcher = _watchers[i];
+                Vector2 delta = _watched.position - watcher.piece.transform.position;
+                Vector2 gaze = Vector2.ClampMagnitude(delta / (Layout.CellSize * 0.5f), 1f);
+                watcher.view.SetGaze(watcher.piece, gaze, _openness);
+            }
+        }
+
+        internal void StopWatching()
+        {
+            for (int i = 0; i < _watcherCount; i++)
+            {
+                var watcher = _watchers[i];
+                if (watcher.piece != null)
+                    watcher.view.SetGaze(watcher.piece, Vector2.zero, 0f);
+                _watchers[i] = default;
+            }
+            _watcherCount = 0;
+            _watched = null;
+            _openness = 0f;
+        }
+
         private void OnDestroy()
         {
             foreach (var join in _joins) join.Dispose();
@@ -206,7 +262,11 @@ namespace MergingBlocks.Game.Play
         public Sequence PlayMove(MoveRecord record, JellyView dropped, IMoveEffects effects = null)
         {
             Sequence sequence = DOTween.Sequence().SetLink(gameObject);
-            sequence.OnKill(HideJoins);
+            sequence.OnKill(() =>
+            {
+                StopWatching();
+                HideJoins();
+            });
             HideLanding();
             effects?.MoveStarted(record.RoundCount);
 
@@ -224,6 +284,7 @@ namespace MergingBlocks.Game.Play
             sequence.Join(dropped.transform.DOMoveX(landing.x, dropSeconds * 0.5f).SetEase(Ease.OutQuad));
             sequence.Join(dropped.Stretch(_skin.DropStretch * weight, dropSeconds));
             sequence.Join(dropped.Settle(dropSeconds));
+            sequence.AppendCallback(StopWatching);
             if (effects != null)
             {
                 sequence.AppendCallback(() => effects.Landed(landing));

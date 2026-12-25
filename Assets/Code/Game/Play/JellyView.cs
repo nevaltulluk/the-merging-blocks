@@ -18,6 +18,7 @@ namespace MergingBlocks.Game.Play
     public sealed class JellyView : MonoBehaviour
     {
         private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
+        private static readonly int KittenId = Shader.PropertyToID("_Kitten");
         private MaterialPropertyBlock _pieceProperties;
 
         private const int ShadowOrder = 0;
@@ -248,7 +249,11 @@ namespace MergingBlocks.Game.Play
             }
 
             return DOTween.Sequence()
-                .AppendCallback(() => _ice.gameObject.SetActive(false))
+                .AppendCallback(() =>
+                {
+                    _ice.gameObject.SetActive(false);
+                    RefreshFaces();
+                })
                 .AppendInterval(seconds)
                 .SetTarget(this);
         }
@@ -313,6 +318,7 @@ namespace MergingBlocks.Game.Play
 
                 Color color = Color.Lerp(_skin.ColorOf(colors[i]), _skin.HiddenColor, _hiddenAmount);
                 _pieces[i].color = WithAlpha(color);
+                if (!IsHidden) SetGaze(_pieces[i], Vector2.zero, 0f);
             }
         }
 
@@ -523,6 +529,40 @@ namespace MergingBlocks.Game.Play
             mark.color = WithAlpha(color);
         }
 
+        // Use the displayed ice, not the precomputed state at the end of the move.
+        private float FaceScale => _alpha < 1f || IsHidden || _ice.gameObject.activeSelf
+            ? 0f : 1f / Mathf.Max(InnerSize, 0.001f);
+
+        private void RefreshFaces()
+        {
+            foreach (SpriteRenderer piece in _pieces)
+                if (piece.gameObject.activeSelf) SetGaze(piece, Vector2.zero, 0f);
+        }
+
+        // One candidate per cell. Kittens stay dot-eyed. Prefer wide faces with room to look around.
+        internal SpriteRenderer Watcher()
+        {
+            if (_skin.JellyMaterial == null || IsHidden || _iceLayers > 0) return null;
+            SpriteRenderer best = null;
+            for (int i = 0; i < _pieces.Length; i++)
+            {
+                SpriteRenderer piece = _pieces[i];
+                if (_pieceColors[i].IsNone || Mathf.Max(piece.size.x, piece.size.y) < InnerSize * 0.75f)
+                    continue;
+                if (best == null || piece.size.x >= best.size.x)
+                    best = piece;
+            }
+            return best;
+        }
+
+        internal void SetGaze(SpriteRenderer piece, Vector2 direction, float openness)
+        {
+            if (_skin.JellyMaterial == null) return;
+            piece.GetPropertyBlock(_pieceProperties);
+            _pieceProperties.SetVector(KittenId, new Vector4(direction.x, direction.y, openness, FaceScale));
+            piece.SetPropertyBlock(_pieceProperties);
+        }
+
         private void SetPieceSize(int index, Vector2 size)
         {
             _pieces[index].size = size;
@@ -536,6 +576,7 @@ namespace MergingBlocks.Game.Play
                 // Each half or quarter tells the shader which edges meet another color.
                 Vector3 offset = _pieces[index].transform.localPosition * (4f / Mathf.Max(InnerSize, 0.001f));
                 _pieceProperties.SetVector(PieceSizeId, new Vector4(size.x, size.y, offset.x, offset.y));
+                _pieceProperties.SetVector(KittenId, new Vector4(0f, 0f, 0f, FaceScale));
                 _pieces[index].SetPropertyBlock(_pieceProperties);
             }
         }
