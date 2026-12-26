@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 
 namespace MergingBlocks.Game.Feel
 {
-    // Plays the feedback for what happens on the board: sounds, a burst of chips, a chain
+    // Plays the feedback for what happens on the board: sounds, a splash of jelly, a chain
     // count stamped on the spot that popped, a thump of the camera on big chains, and a buzz on phones. Its
     // objects are made on first use, under the board, so they go with the scene.
     public sealed class FeelPlayer : IMoveEffects, IDisposable
@@ -22,8 +22,6 @@ namespace MergingBlocks.Game.Feel
         // Where a sheet of ice breaks, as fractions of its width and height: uneven, straight cuts.
         private static readonly float[] IceCutsX = { 0f, 0.3f, 0.64f, 1f };
         private static readonly float[] IceCutsY = { 0f, 0.38f, 0.7f, 1f };
-
-        private static readonly int PieceSizeId = Shader.PropertyToID("_PieceSize");
 
         private readonly GameFeel _feel;
         private readonly BoardView _board;
@@ -39,10 +37,7 @@ namespace MergingBlocks.Game.Feel
         private int _roundsThisMove;
         private int _countedRound;
 
-        private Transform _count;
-        private SpriteRenderer _countPlate;
         private TextMeshPro _combo;
-        private TextMeshPro _comboBack;
         private Sequence _comboTween;
         private Tween _thump;
         private Vector3 _cameraHome;
@@ -54,7 +49,13 @@ namespace MergingBlocks.Game.Feel
             _camera = camera;
         }
 
-        public void PickedUp() => Play(_feel.Pickup, 1f);
+        public void PickedUp()
+        {
+            // A fast second pickup should never have to drag through the previous score.
+            _comboTween?.Kill();
+            if (_combo != null) _combo.gameObject.SetActive(false);
+            Play(_feel.Pickup, 1f);
+        }
 
         // A quiet tick each time the held jelly moves over another column.
         public void Aimed() => Play(_feel.Pickup, 1.4f, 0.25f);
@@ -63,6 +64,7 @@ namespace MergingBlocks.Game.Feel
 
         public void MoveStarted(int rounds)
         {
+            _countedRound = -1;
             _roundsThisMove = rounds;
             _thumpsThisMove = 0;
         }
@@ -107,19 +109,15 @@ namespace MergingBlocks.Game.Feel
         public void Blasted(Vector3 position, Color color, int colorIndex, int round, bool sharedSurface = false)
         {
             if (!sharedSurface)
-                Burst(position, color);
+                Burst(position, color, IsFinish(round) && round != _countedRound ? 1.35f : 1f);
 
-            // One count per link, on the first pop, so the eye is already there.
+            // One count per link, on the first pop.
             if (round != _countedRound)
             {
                 _countedRound = round;
                 if (round > 0)
                 {
-                    ShowCount(round + 1, position, color, IsFinish(round));
-                    if (IsFinish(round))
-                    {
-                        Burst(position, color, 1.7f);
-                    }
+                    ShowCount(position, round + 1, color, IsFinish(round));
                 }
             }
 
@@ -195,7 +193,7 @@ namespace MergingBlocks.Game.Feel
             voice.PlayOneShot(clip, _feel.Volume * volume);
         }
 
-        private void Burst(Vector3 position, Color color, float power = 1f)
+        private void Burst(Vector3 position, Color color, float power)
         {
             if (_feel.Particle == null || _feel.BurstCount == 0)
             {
@@ -309,41 +307,36 @@ namespace MergingBlocks.Game.Feel
                 .SetLink(piece.gameObject);
         }
 
-        private void ShowCount(int chain, Vector3 position, Color color, bool finish)
+        // Reuse one label. A new link interrupts the old one instead of stacking numbers.
+        private void ShowCount(Vector3 pop, int chain, Color color, bool finish)
         {
             EnsureRoot();
-            if (_count == null)
-            {
-                CreateCount();
-            }
-
-            Rect bounds = _board.Layout.Bounds;
-            float size = _feel.ChainCountSize(chain) * _board.Layout.CellSize * (finish ? _feel.FinishCountScale : 1f);
-            // Keep the whole block on the board when the pop is in an edge column or row.
-            float margin = size * 0.6f;
-            position.x = Mathf.Clamp(position.x, bounds.xMin + margin, bounds.xMax - margin);
-            position.y = Mathf.Clamp(position.y, bounds.yMin + margin, bounds.yMax - margin);
-            position.z = 0f;
-
+            if (_combo == null) CreateCount();
             _comboTween?.Kill();
-            Transform count = _count;
-            count.gameObject.SetActive(true);
-            color.a = 1f;
-            _countPlate.color = color;
-            _combo.text = _comboBack.text = $"x{chain}";
-            count.position = position;
-            // Tilted, a little the other way each link, so it never reads as a piece on the board.
-            count.rotation = Quaternion.Euler(0f, 0f, chain % 2 == 0 ? 7f : -7f);
-            count.localScale = Vector3.one * (size * 1.7f);
+            _combo.gameObject.SetActive(true);
+            _combo.text = $"<size=72%>×</size><space=-0.014em>{chain}";
+            _combo.color = Color.Lerp(color, new Color(0.05f, 0.02f, 0.22f), 0.14f);
 
-            // Stamped down onto the board, held long enough to read, then gone. It never drifts.
-            float seconds = _feel.ChainCountSeconds;
-            float hold = seconds * (finish ? _feel.FinishCountHold - 0.6f : 0.4f);
+            float cell = _board.Layout.CellSize;
+            float size = cell * _feel.ChainCountSize(chain) * (finish ? _feel.FinishCountScale : 1f);
+            float seconds = _feel.ChainCountSeconds * (finish ? _feel.FinishCountHold : 1f);
+
+            // Rise from the seam. Keep the type and its overshoot inside the grid at every edge.
+            Rect bounds = _board.Layout.Bounds;
+            float marginX = Mathf.Min(bounds.width * 0.5f, size * (chain < 10 ? 0.5f : 0.78f));
+            float marginY = Mathf.Min(bounds.height * 0.5f, size * 0.42f);
+            float x = Mathf.Clamp(pop.x, bounds.xMin + marginX, bounds.xMax - marginX);
+            float y = Mathf.Clamp(pop.y, bounds.yMin + marginY, bounds.yMax - marginY);
+            float endY = Mathf.Min(y + cell * 0.46f, bounds.yMax - marginY);
+
+            Transform count = _combo.transform;
+            count.position = new Vector3(x, y, 0f);
+            count.localScale = Vector3.one * (size * 0.42f);
+            count.localRotation = Quaternion.Euler(0f, 0f, 5f);
             _comboTween = DOTween.Sequence()
-                .Append(count.DOScale(size, seconds * 0.12f).SetEase(Ease.InQuad))
-                .Append(count.DOPunchScale(new Vector3(0.14f, -0.14f, 0f) * size, seconds * 0.28f, 6, 0.5f))
-                .AppendInterval(hold)
-                .Append(count.DOScale(0f, seconds * 0.2f).SetEase(Ease.InBack))
+                .Append(count.DOScale(size, Mathf.Min(0.11f, seconds * 0.4f)).SetEase(Ease.OutBack, 1.6f))
+                .Join(count.DOMoveY(endY, seconds).SetEase(Ease.OutQuad))
+                .Insert(seconds * 0.72f, count.DOScale(0f, seconds * 0.28f).SetEase(Ease.InQuad))
                 .OnComplete(() => count.gameObject.SetActive(false))
                 .SetLink(count.gameObject);
         }
@@ -398,58 +391,17 @@ namespace MergingBlocks.Game.Feel
             }
         }
 
-        // One unit wide, so its scale is its size: a block with the number on its face.
         private void CreateCount()
         {
-            _count = new GameObject("Chain count").transform;
-            _count.SetParent(_root, false);
-
-            _countPlate = new GameObject("Plate").AddComponent<SpriteRenderer>();
-            _countPlate.transform.SetParent(_count, false);
-            _countPlate.sprite = _feel.ChainPlate;
-            _countPlate.drawMode = SpriteDrawMode.Sliced;
-            _countPlate.size = Vector2.one;
-            _countPlate.sortingOrder = ComboOrder;
-            if (_feel.ChainPlateMaterial != null)
-            {
-                _countPlate.sharedMaterial = _feel.ChainPlateMaterial;
-                MaterialPropertyBlock block = new MaterialPropertyBlock();
-                _countPlate.GetPropertyBlock(block);
-                block.SetVector(PieceSizeId, new Vector4(1f, 1f, 0f, 0f));
-                _countPlate.SetPropertyBlock(block);
-            }
-
-            _comboBack = CreateNumber("Number outline", ComboOrder + 1);
-            if (_feel.ChainOutlineMaterial != null)
-            {
-                _comboBack.fontSharedMaterial = _feel.ChainOutlineMaterial;
-            }
-
-            _combo = CreateNumber("Number", ComboOrder + 2);
-            _count.gameObject.SetActive(false);
-        }
-
-        private TextMeshPro CreateNumber(string name, int order)
-        {
-            TextMeshPro text = new GameObject(name).AddComponent<TextMeshPro>();
-            text.transform.SetParent(_count, false);
-            // The lip takes the bottom of the block, so the middle of the face is a little higher.
-            text.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-            if (_feel.ComboFont != null)
-            {
-                text.font = _feel.ComboFont;
-            }
-
-            text.alignment = TextAlignmentOptions.Center;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.rectTransform.sizeDelta = new Vector2(0.86f, 0.8f);
-            // Shrinks to fit from x10 on.
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 1f;
-            text.fontSizeMax = 6.2f;
-            text.color = Color.white;
-            text.sortingOrder = order;
-            return text;
+            _combo = new GameObject("Chain count").AddComponent<TextMeshPro>();
+            _combo.transform.SetParent(_root, false);
+            if (_feel.ComboFont != null) _combo.font = _feel.ComboFont;
+            if (_feel.ChainCountMaterial != null) _combo.fontSharedMaterial = _feel.ChainCountMaterial;
+            _combo.alignment = TextAlignmentOptions.MidlineGeoAligned;
+            _combo.textWrappingMode = TextWrappingModes.NoWrap;
+            _combo.rectTransform.sizeDelta = new Vector2(3f, 1.5f);
+            _combo.fontSize = 7.5f;
+            _combo.sortingOrder = ComboOrder;
         }
 
         private SpriteRenderer TakeParticle(Sprite sprite)

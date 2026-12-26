@@ -57,7 +57,7 @@ Shader "Jelly Jumble/Surface Tension"
                 float2 center = rect.xy * (1.0 - 0.20 * gather) * (1.0 - 0.90 * pinch);
                 float2 size = lerp(rect.zw, float2(0.17, 0.17), pinch);
                 float shortSide = min(size.x, size.y);
-                float radius = lerp(Corner, shortSide * lerp(0.26, 0.45, pinch), gather);
+                float radius = lerp(Corner, shortSide * lerp(0.26, 1.0, pinch), gather);
                 return box(p, center, size, radius);
             }
 
@@ -90,6 +90,28 @@ Shader "Jelly Jumble/Surface Tension"
                     lerp(0.005, 0.13, gather));
             }
 
+            // At launch, thin the trailing end. Keep the glint at the top left
+            // even though each quad points along a different spray direction.
+            half4 droplet(float2 p, half4 dye)
+            {
+                float2 q = p / 0.445;
+                // The bead stays round until it breaks. Flying drops keep soft, flat sides.
+                float tension = saturate(-_Phase - 2.0);
+                q.y *= 1.0 + tension * (0.17 - 0.36 * q.x);
+                float corner = _Phase <= -2.0 ? 0.58 + 0.16 * tension : 1.0;
+                float radius = 1.0 + box(q, 0, 1.0, corner);
+                float aa = max(0.001, fwidth(radius));
+                half alpha = 1.0 - smoothstep(1.0 - 0.5 * aa, 1.0 + 0.5 * aa, radius);
+                float2 axis = TransformObjectToWorldDir(float3(1, 0, 0)).xy;
+                float2 uv = axis * q.x + float2(-axis.y, axis.x) * q.y;
+                half3 col = dye.rgb * (1.04 + 0.20 * uv.y - 0.32 * smoothstep(0.64, 1.0, radius));
+                half light = smoothstep(0.48, 0.84, -uv.y) * (1.0 - smoothstep(0.84, 1.0, radius));
+                col += sqrt(dye.rgb) * light * 0.58;
+                float glint = length(uv - float2(-0.35, 0.42));
+                col = lerp(col, half3(1,1,1), 0.86 * (1.0 - smoothstep(0.12, 0.31 + 0.3 * aa, glint)));
+                return half4(col, dye.a * alpha);
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 p = i.localPos;
@@ -97,15 +119,8 @@ Shader "Jelly Jumble/Surface Tension"
                 float lower; // the same outline, sampled a lip's height below
                 float bevel;
                 float glow;
-                if (_Phase < 0)
-                {
-                    // A flying chunk: a tiny block with the same flat face and lip.
-                    d = box(p, 0, 0.44, 0.13);
-                    lower = box(p - float2(0, 0.16), 0, 0.44, 0.13);
-                    bevel = 0.1;
-                    glow = 0.0;
-                }
-                else if (_BoxCount > 0)
+                if (_Phase < 0) return droplet(p, i.color);
+                if (_BoxCount > 0)
                 {
                     glow = smoothstep(0.0, 0.48, _Phase);
                     d = group(p, glow);

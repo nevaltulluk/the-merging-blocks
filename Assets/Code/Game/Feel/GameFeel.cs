@@ -22,31 +22,27 @@ namespace MergingBlocks.Game.Feel
         [Tooltip("Semitones above the clip for each link of a chain, so a long chain plays a rising tune. The last one repeats.")]
         [SerializeField] private int[] _chainNotes = { 0, 2, 4, 7, 9, 12, 14, 16 };
 
-        [Header("Pop bursts")]
-        [Tooltip("A small white chip, tinted with the piece's color.")]
+        [Header("Pop bursts (fallback without the join shader)")]
+        [Tooltip("A small white circle, tinted with the piece's color.")]
         [SerializeField] private Sprite _particle;
-        [SerializeField, Range(0, 24)] private int _burstCount = 16;
+        [SerializeField, Range(0, 24)] private int _burstCount = 6;
         [Tooltip("How far the drops fly before drag stops them, in cells.")]
         [SerializeField, Range(0f, 2f)] private float _burstRadius = 0.75f;
         [Tooltip("Pull down on the drops, in cells per second squared.")]
         [SerializeField, Range(0f, 30f)] private float _burstGravity = 10f;
         [Tooltip("How quickly air slows the drops; higher stops them sooner.")]
         [SerializeField, Range(0.5f, 20f)] private float _burstDrag = 6f;
-        [SerializeField, Range(0f, 1f)] private float _particleSize = 0.24f;
-        [SerializeField] private float _burstSeconds = 0.4f;
+        [SerializeField, Range(0f, 1f)] private float _particleSize = 0.18f;
+        [SerializeField] private float _burstSeconds = 0.24f;
 
-        [Header("Chain count (stamped where the link popped, in its color)")]
-        [Tooltip("The block the count sits on: the jelly body and its material, tinted with the link's color.")]
-        [SerializeField] private Sprite _chainPlate;
-        [SerializeField] private Material _chainPlateMaterial;
+        [Header("Chain count at the pop")]
         [SerializeField] private TMP_FontAsset _comboFont;
-        [Tooltip("Dilated font material drawn behind the number as its thick outline, as in the HUD.")]
-        [SerializeField] private Material _chainOutlineMaterial;
-        [Tooltip("Width of the x2 block, in cells; each further link adds Chain Count Step.")]
-        [SerializeField, Range(0.2f, 3f)] private float _chainCountSize = 0.85f;
-        [SerializeField, Range(0f, 1f)] private float _chainCountStep = 0.12f;
-        [SerializeField, Range(0.2f, 4f)] private float _chainCountMaxSize = 1.4f;
-        [SerializeField] private float _chainCountSeconds = 0.75f;
+        [SerializeField] private Material _chainCountMaterial;
+        [Tooltip("Size of ×2 relative to one cell. Each further link adds Chain Count Step.")]
+        [SerializeField, Range(0.2f, 1f)] private float _chainCountSize = 0.66f;
+        [SerializeField, Range(0f, 1f)] private float _chainCountStep = 0.035f;
+        [SerializeField, Range(0.2f, 1f)] private float _chainCountMaxSize = 0.84f;
+        [SerializeField, Min(0.1f)] private float _chainCountSeconds = 0.4f;
 
         [Header("Camera thump (the board is knocked down once and springs back)")]
         [Tooltip("Chains this long or longer thump the board, a little harder with each further link.")]
@@ -64,7 +60,7 @@ namespace MergingBlocks.Game.Feel
         [SerializeField, Min(2)] private int _finishFromChain = 4;
         [Tooltip("How far the last thump knocks the board, in world units.")]
         [SerializeField] private float _finishStrength = 0.26f;
-        [SerializeField, Range(1f, 2f)] private float _finishCountScale = 1.3f;
+        [SerializeField, Range(1f, 2f)] private float _finishCountScale = 1.25f;
         [Tooltip("How much longer the last count stays than the others.")]
         [SerializeField, Range(1f, 3f)] private float _finishCountHold = 1.5f;
 
@@ -110,13 +106,11 @@ namespace MergingBlocks.Game.Feel
         public float ParticleSize => _particleSize;
         public float BurstSeconds => _burstSeconds;
 
-        public Sprite ChainPlate => _chainPlate;
-        public Material ChainPlateMaterial => _chainPlateMaterial;
         public TMP_FontAsset ComboFont => _comboFont;
-        public Material ChainOutlineMaterial => _chainOutlineMaterial;
+        public Material ChainCountMaterial => _chainCountMaterial;
         public float ChainCountSeconds => _chainCountSeconds;
 
-        // In cells. chain is 2 for the second link, the first one that is counted.
+        // The first multiplier appears on the second link.
         public float ChainCountSize(int chain) =>
             Mathf.Min(_chainCountMaxSize, _chainCountSize + _chainCountStep * (chain - 2));
 

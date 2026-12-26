@@ -10,6 +10,7 @@ namespace MergingBlocks.Game.Play
     {
         public const float Snap = 0.72f;
         private const float Span = 2.24f;
+        private readonly int _slot;
         private readonly SpriteRenderer _skin;
         private readonly Transform _groupRoot;
         private readonly List<SpriteRenderer> _tiles = new List<SpriteRenderer>();
@@ -25,8 +26,9 @@ namespace MergingBlocks.Game.Play
         private static readonly int LobeA = Shader.PropertyToID("_LobeA");
         private static readonly int LobeB = Shader.PropertyToID("_LobeB");
 
-        public JellyJoin(Transform parent, Shader shader)
+        public JellyJoin(Transform parent, Shader shader, int slot)
         {
+            _slot = slot;
             _surface = new Material(shader);
             _bead = new Material(shader);
             _bead.SetFloat(Phase, -1f);
@@ -36,7 +38,7 @@ namespace MergingBlocks.Game.Play
             _groupRoot = new GameObject("Jelly group").transform;
             _groupRoot.SetParent(parent, false);
             for (int i = 0; i < _drops.Length; i++)
-                _drops[i] = Create("Jelly chunk", parent, _bead);
+                _drops[i] = Create("Jelly droplet", parent, _bead);
         }
 
         private SpriteRenderer Create(string name, Transform parent, Material material)
@@ -52,18 +54,21 @@ namespace MergingBlocks.Game.Play
 
         // The views can still be in the tray or several rows away when the move is built.
         // Read the rendered rectangles only once they have landed and finished any reveal.
-        public Tween Play(SpriteRenderer[] pieces, float cell, float seconds, float expandSeconds, int round,
+        public Tween Play(SpriteRenderer[] pieces, float cell, float seconds, float expandSeconds, int round, bool finish,
             System.Action<Vector3> pop)
         {
             Vector3 contact = default;
             Color color = default;
             bool vertical = false;
-            // Later links throw bigger chunks further.
-            float power = 1f + 0.16f * Mathf.Min(round, 4);
+            // Mirror neighbouring splashes so simultaneous matches throw different arcs.
+            bool mirror = (round + _slot) % 2 != 0;
+            // Leave the multiplier room at the centre of the splash on long chains.
+            float power = 1f + 0.07f * Mathf.Min(round, 4) + (finish ? 0.19f : 0f);
             Sequence join = DOTween.Sequence();
             join.AppendCallback(() =>
             {
                 _surface.SetFloat(Phase, 0f);
+                _bead.SetFloat(Phase, -1f);
                 color = pieces[0].color;
                 if (pieces.Length == 2)
                     contact = ShowPair(pieces[0], pieces[1], cell, out vertical);
@@ -93,17 +98,17 @@ namespace MergingBlocks.Game.Play
             {
                 HideSurface();
                 pop?.Invoke(contact);
-                Scatter(contact, cell, vertical, 0f, power);
+                Scatter(contact, cell, vertical, mirror, 0f, power);
                 foreach (var drop in _drops)
                 {
                     drop.color = color;
                     drop.enabled = true;
                 }
             });
-            // Chunks fly across the seam while the surviving colours inflate into place.
+            // The splash must end before this surface is reused for the next link.
             float flight = Mathf.Min(0.235f, seconds * (1f - Snap) + expandSeconds);
             join.Append(DOVirtual.Float(0, 1, flight,
-                t => Scatter(contact, cell, vertical, t, power)).SetEase(Ease.Linear));
+                t => Scatter(contact, cell, vertical, mirror, t, power)).SetEase(Ease.Linear));
             join.AppendCallback(Hide);
             return join;
         }
@@ -182,24 +187,39 @@ namespace MergingBlocks.Game.Play
             return new Vector4(offset.x, offset.y, half.x, half.y);
         }
 
-        private void Scatter(Vector3 origin, float cell, bool vertical, float t, float power)
+        private void Scatter(Vector3 origin, float cell, bool vertical, bool mirror, float t, float power)
         {
-            float travel = 1f - Mathf.Pow(1f - t, 2.6f);
+            // The narrow neck lets go across the seam. Fast drops pull out into tails,
+            // then recoil into beads and fall. Both fans share the same downward pull.
+            float travel = 1f - Mathf.Pow(1f - t, 2.5f);
+            float tension = 1f - Mathf.SmoothStep(0f, 1f, t / 0.42f);
+            float rebound = Mathf.Max(0f, 1f - Mathf.Abs(t - 0.46f) * 6f);
+            float stretch = 1f + 0.95f * tension - 0.14f * rebound;
+            // Phase -1 is the gathered bead. Flying drops use -2 to -3.
+            _bead.SetFloat(Phase, -2f - tension);
             for (int i = 0; i < _drops.Length; i++)
             {
                 float side = i % 2 == 0 ? -1f : 1f;
-                float angle = (i / 2 - 1) * 0.65f + side * 0.14f;
+                float angle = (i / 2 - 1) * 0.81f + side * 0.17f;
                 Vector3 ray = new Vector3(side * Mathf.Cos(angle), Mathf.Sin(angle), 0f);
                 if (!vertical) ray = new Vector3(ray.y, ray.x, 0f);
-                float distance = i == 2 || i == 3 ? 0.80f : 0.54f + i * 0.032f;
-                distance *= power;
+                if (mirror) ray.x = -ray.x;
+
+                bool large = i == 2 || i == 5;
+                bool small = i == 1 || i == 4;
+                float reach = large ? 0.79f : small ? 0.92f : 0.54f;
+                float diameter = large ? 0.22f : small ? 0.095f : 0.14f;
+                // Let the faces underneath show through as soon as the drops start falling.
+                float fade = Mathf.InverseLerp(small ? 0.22f : 0.36f, large ? 1f : 0.82f, t);
+                float size = cell * diameter * Mathf.Sqrt(power) * (1f - fade * fade);
+                Color tint = _drops[i].color;
+                tint.a = 1f - fade * 0.85f;
+                _drops[i].color = tint;
+                Vector3 arc = Vector3.up * (0.19f * travel - 0.43f * t * t);
                 Transform bead = _drops[i].transform;
-                bead.position = origin + cell * (ray * (distance * travel) + Vector3.up * (0.35f * travel - 0.52f * t * t));
-                float diameter = (i == 2 || i == 5 ? 0.18f : i == 0 || i == 3 ? 0.12f : 0.085f);
-                float width = cell * diameter * power * (1f - t * t);
-                float stretch = 1f + 0.4f * (1f - travel);
-                bead.localScale = new Vector3(width * stretch, width / stretch, 1f);
-                bead.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(ray.y, ray.x) * Mathf.Rad2Deg + side * 140f * travel);
+                bead.position = origin + cell * (ray * (0.075f + reach * power * travel) + arc);
+                bead.localScale = new Vector3(size * stretch, size / Mathf.Sqrt(stretch), 1f);
+                bead.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(ray.y, ray.x) * Mathf.Rad2Deg);
             }
         }
 

@@ -336,7 +336,7 @@ namespace MergingBlocks.Game.Play
                 sequence.InsertCallback(fuse ? popAt : start, () => effects.RoundStarted(index, blasts));
 
             if (fuse)
-                PlayJoins(sequence, round, index, start, duration, effects);
+                PlayJoins(sequence, round, index, start, duration, effects, finish);
             else
                 PlaySeparateBlasts(sequence, round, index, start, popAt, effects);
 
@@ -455,7 +455,7 @@ namespace MergingBlocks.Game.Play
         // Group only the pieces already selected by the resolver. Equal colours separated by
         // a gap or a diagonal get independent centres, even when they clear in the same frame.
         private void PlayJoins(Sequence sequence, ResolveRound round, int index,
-            float start, float duration, IMoveEffects effects)
+            float start, float duration, IMoveEffects effects, bool finish)
         {
             var blasts = round.Blasts;
             if (_visited.Length < blasts.Count) _visited = new bool[blasts.Count];
@@ -478,7 +478,7 @@ namespace MergingBlocks.Game.Play
                     }
                 }
 
-                if (slot == _joins.Count) _joins.Add(new JellyJoin(transform, _skin.JoinShader));
+                if (slot == _joins.Count) _joins.Add(new JellyJoin(transform, _skin.JoinShader, slot));
                 // The entire chain is scheduled before playback. Capture sprite references now,
                 // and let the surface sample their positions after any falls or reveals.
                 var pieces = new SpriteRenderer[_group.Count];
@@ -489,7 +489,7 @@ namespace MergingBlocks.Game.Play
                 }
 
                 JellyColor color = blasts[seed].Color;
-                sequence.Insert(start, _joins[slot++].Play(pieces, Layout.CellSize, duration, _skin.ExpandSeconds, index,
+                sequence.Insert(start, _joins[slot++].Play(pieces, Layout.CellSize, duration, _skin.ExpandSeconds, index, finish,
                     position => effects?.Blasted(position, _skin.ColorOf(color), color.Index, index, true)));
             }
         }

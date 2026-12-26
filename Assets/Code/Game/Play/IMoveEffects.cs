@@ -18,7 +18,7 @@ namespace MergingBlocks.Game.Play
         // Round `round` of the chain starts (0 is the first); `blasts` pieces pop in it.
         void RoundStarted(int round, int blasts);
 
-        // A shared surface throws its own chunks and reports one pop for both pieces.
+        // A shared surface sheds its own droplets and reports one pop per group.
         void Blasted(Vector3 position, Color color, int colorIndex, int round, bool sharedSurface = false);
 
         // A layer of ice broke at `position`; `thawed` when it was the last one.
