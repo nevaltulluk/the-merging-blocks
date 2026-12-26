@@ -15,7 +15,7 @@ namespace MergingBlocks.Game.Feel
     public sealed class FeelPlayer : IMoveEffects, IDisposable
     {
         private const int Voices = 8;
-        private const int PopsPerRound = 3;
+        private const float ComboVolume = 0.25f;
         private const int ParticleOrder = 250;
         private const int ComboOrder = 300;
 
@@ -32,7 +32,7 @@ namespace MergingBlocks.Game.Feel
         private Transform _root;
         private AudioSource[] _voices;
         private int _nextVoice;
-        private int _popsThisRound;
+        private bool _playedThaw;
         private int _thumpsThisMove;
         private int _roundsThisMove;
         private int _countedRound;
@@ -60,7 +60,7 @@ namespace MergingBlocks.Game.Feel
         // A quiet tick each time the held jelly moves over another column.
         public void Aimed() => Play(_feel.Pickup, 1.4f, 0.25f);
 
-        public void PutBack() => Play(_feel.PutBack, 1f);
+        public void PutBack() => Play(_feel.PutBack, 1f, 0.36f);
 
         public void MoveStarted(int rounds)
         {
@@ -78,19 +78,19 @@ namespace MergingBlocks.Game.Feel
 
         public void RoundStarted(int round, int blasts)
         {
-            _popsThisRound = 0;
+            _playedThaw = false;
             int chain = round + 1;
             if (chain >= 2)
             {
-                Play(_feel.Combo, _feel.ChainPitch(round));
+                Play(_feel.Combo, _feel.ChainPitch(round), ComboVolume);
             }
 
             if (IsFinish(round))
             {
                 Thump(_feel.FinishStrength);
                 // A fifth over the last note, on a low hit, so the tune ends on a chord.
-                Play(_feel.Combo, _feel.ChainPitch(round) * 1.5f, 0.6f);
-                Play(_feel.Land, 0.6f);
+                Play(_feel.Combo, _feel.ChainPitch(round) * 1.5f, ComboVolume * 0.6f);
+                Play(_feel.Land, 0.6f, 0.8f);
             }
             else if (chain >= _feel.ShakeFromChain)
             {
@@ -111,20 +111,15 @@ namespace MergingBlocks.Game.Feel
             if (!sharedSurface)
                 Burst(position, color, IsFinish(round) && round != _countedRound ? 1.35f : 1f);
 
-            // One count per link, on the first pop.
+            // Simultaneous groups share one sound and count so identical pops do not stack.
             if (round != _countedRound)
             {
                 _countedRound = round;
+                Play(_feel.Pop, _feel.ChainPitch(round));
                 if (round > 0)
                 {
                     ShowCount(position, round + 1, color, IsFinish(round));
                 }
-            }
-
-            // A round can pop many pieces at the same moment; a few voices say it, more just clip.
-            if (_popsThisRound++ < PopsPerRound)
-            {
-                Play(_feel.Pop, _feel.ChainPitch(round));
             }
         }
 
@@ -151,9 +146,10 @@ namespace MergingBlocks.Game.Feel
         {
             color.a = 1f;
             Shatter(position, color, thawed);
-            if (thawed && _popsThisRound++ < PopsPerRound)
+            if (thawed && !_playedThaw)
             {
-                Play(_feel.Pop, 1.4f);
+                _playedThaw = true;
+                Play(_feel.Pop, 1.4f, 0.5f);
             }
         }
 

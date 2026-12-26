@@ -1,0 +1,20 @@
+Jelly sound effects
+
+All five source clips are CC0 1.0. The mixes are trimmed, repitched and
+levelled for gameplay, then saved as 44.1 kHz mono PCM WAV files.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+JellyPickup.wav uses cartoon-bubble-pop by Qvantor.
+JellyLand.wav combines drop_01 by Khurdbeen with impactSoft_medium_003 by Kenney.
+JellyPop.wav combines pop_02 by Khurdbeen with mouth-pop by Qvantor.
+
+Cartoon SFX by Qvantor, made in Chisper
+https://qvantor.itch.io/cartoon-sfx-pops-bubbles-boings-slide-whistles
+
+Softpop Free by Khurdbeen
+https://khurdbeen.itch.io/softpop-free
+
+Impact Sounds by Kenney
+https://kenney.nl/assets/impact-sounds
+Retrieved from the Open Game SFX Index mirror
+https://github.com/Mcamento8/open-game-sfx-index/tree/main/audio/impact-sounds

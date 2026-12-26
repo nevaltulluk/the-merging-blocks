@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b316be37811e14479bcf5ecb15194d44, type: 3}
   m_Name: GameFeel
   m_EditorClassIdentifier: MergingBlocks.Game::MergingBlocks.Game.Feel.GameFeel
-  _pickup: {fileID: 8300000, guid: 544f9716e9a434aa981f9c79aa8984f5, type: 3}
+  _pickup: {fileID: 8300000, guid: 8c171027ab024cb5a1077e38f684c2fa, type: 3}
   _putBack: {fileID: 8300000, guid: 6bb903d72ae6d473c8e0a0e3c9f69880, type: 3}
-  _land: {fileID: 8300000, guid: d8dbfe9235cdc40efb0c1ec5b1aae0dc, type: 3}
-  _pop: {fileID: 8300000, guid: 5076d3aa328a543899c9fbc0a43e8111, type: 3}
+  _land: {fileID: 8300000, guid: c744b611849a4fe8ba75e8718924fc55, type: 3}
+  _pop: {fileID: 8300000, guid: 6332aef24b4140ac8d52fe8224b1b603, type: 3}
   _combo: {fileID: 8300000, guid: d3914447990eb4f2fabb8a523c6824a6, type: 3}
   _win: {fileID: 8300000, guid: a001f173741f34625abc969f036d42ce, type: 3}
   _lose: {fileID: 8300000, guid: 8e22cdbabf1e94f6ea86516da7074d70, type: 3}
