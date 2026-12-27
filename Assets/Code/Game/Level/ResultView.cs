@@ -7,8 +7,7 @@ using UnityEngine.UI;
 namespace MergingBlocks.Game.Level
 {
     // The panel shown when a level ends: a banner with the title, the mascot, a line about the round,
-    // and two buttons (the main action, and back to the menu). Win and lose differ only in sprites and
-    // text, so every image is a field here and the art can be swapped in the inspector.
+    // and two buttons (the main action, and back to the menu). All the art can be swapped in the inspector.
     public sealed class ResultView : MonoBehaviour
     {
         [SerializeField] private CanvasGroup _group;
@@ -107,6 +106,13 @@ namespace MergingBlocks.Game.Level
                 .AppendInterval(_delaySeconds)
                 .Append(_group.DOFade(1f, _fadeSeconds))
                 .Join(_card.DOScale(1f, _popSeconds).SetEase(Ease.OutBack));
+
+            if (won)
+            {
+                // Fire as the card overshoots, without extending the wait for the buttons.
+                show.InsertCallback(_delaySeconds + _popSeconds * 0.45f,
+                    () => WinConfetti.Burst(_card, _mascot.rectTransform));
+            }
 
             // The reward pops in on its own beat, after the card has landed.
             if (_reward != null && hasReward)
